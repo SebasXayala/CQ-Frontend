@@ -1,18 +1,37 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { loginWithNextAuth } from "./nextAuthHelper"
+import { LoginFormPresentation } from "./LoginFormPresentation"
+import type { LoginForm } from "./types"
+
+// Zod schema for login form
+const loginSchema = z.object({
+  email: z.string().email({ message: "Email inválido" }),
+  password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres" })
+})
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
   const router = useRouter()
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting }
+  } = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema)
+  })
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const onSubmit = async (data: LoginForm) => {
+    if (!data.email || !data.password) return
+    const responseLogin = await loginWithNextAuth(data.email, data.password)
+    if (responseLogin?.error) {
+      alert("Error de inicio de sesión: " + responseLogin.error)
+      return
+    }
     router.push("/dashboard")
   }
 
@@ -28,42 +47,12 @@ export default function LoginPage() {
       <div className="w-1/2 flex items-center justify-center">
         <div className="w-full max-w-md p-8">
           <h1 className="text-4xl font-normal mb-10 text-center text-gray-900">Café Quindío</h1>
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label className="block text-sm mb-1 text-gray-700" htmlFor="email">
-                Email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="text"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-teal-400"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm mb-1 text-gray-700" htmlFor="password">
-                Contraseña
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-teal-400"
-                required
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full py-2 bg-gray-800 text-white rounded-md mt-2 shadow-md hover:bg-gray-900 transition"
-            >
-              Iniciar Sesión
-            </button>
-          </form>
+          <LoginFormPresentation
+            onSubmit={handleSubmit(onSubmit)}
+            errors={errors}
+            register={register}
+            isLoading={isSubmitting}
+          />
           <div className="mt-4 flex items-center justify-between text-xs text-gray-700">
             <span>¿Olvidaste tu contraseña?</span>
             <Link href="/recuperar" className="font-bold text-gray-900">
