@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 
 export default function LoginPage() {
-  const [usuario, setUsuario] = useState("")
+  const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const router = useRouter()
 
@@ -30,15 +30,15 @@ export default function LoginPage() {
           <h1 className="text-4xl font-normal mb-10 text-center text-gray-900">Café Quindío</h1>
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
-              <label className="block text-sm mb-1 text-gray-700" htmlFor="usuario">
-                Usuario
+              <label className="block text-sm mb-1 text-gray-700" htmlFor="email">
+                Email
               </label>
               <input
-                id="usuario"
-                name="usuario"
+                id="email"
+                name="email"
                 type="text"
-                value={usuario}
-                onChange={(e) => setUsuario(e.target.value)}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-4 py-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-teal-400"
                 required
               />
