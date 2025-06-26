@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { loginWithNextAuth } from "./nextAuthHelper"
 import { LoginFormPresentation } from "./LoginFormPresentation"
 import type { LoginForm } from "./types"
+import { redirectIfStatus200 } from "./helper"
 
 // Zod schema for login form
 const loginSchema = z.object({
@@ -32,7 +33,9 @@ export default function LoginPage() {
       alert("Error de inicio de sesión: " + responseLogin.error)
       return
     }
-    router.push("/dashboard")
+    if (responseLogin && !responseLogin.error) {
+      redirectIfStatus200(responseLogin.status, router, "/dashboard")
+    }
   }
 
   return (
