@@ -32,7 +32,6 @@ const handler = NextAuth({
         const user = await res.json();
 
         if (user.error) throw user;
-        // Si el backend responde { access_token: "...", ...otrosDatos }
         if (user.access_token && user.user) {
           return { ...user.user, token: user.access_token };
         }
@@ -54,8 +53,10 @@ const handler = NextAuth({
       (session as any).accessToken = token.accessToken;
       console.log("Session callback:", session);
       return session;
+      
     },
   },
+  secret: process.env.NEXTAUTH_SECRET,
 });
 
 export { handler as GET, handler as POST };

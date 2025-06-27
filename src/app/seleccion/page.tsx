@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Plus, Folder, User, FileText, Copy, Check, LinkIcon } from "lucide-react"
+import { crearCandidato } from "@/services/candidateService"
 
 interface Carpeta {
   id: string
@@ -39,34 +40,49 @@ export default function SeleccionPage() {
     tipoPersonal: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const enlace = `localhost:3001/vistaCandidato`
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const enlace = `localhost:3001/vistaCandidato`;
     const token = (session as any)?.accessToken;
 
-    const nuevaCarpeta: Carpeta = {
-      id: Date.now().toString(),
-      nombre: formData.campo1,
-      cedula: formData.campo2,
-      cargo: formData.cargo,
-      tipoDocumento: formData.tipoDocumento,
-      tipoPersonal: formData.tipoPersonal,
-      fechaCreacion: new Date().toLocaleDateString("es-ES"),
-      enlace: enlace,
+    try {
+      await crearCandidato({
+        nombre: formData.campo1,
+        cedula: formData.campo2,
+        cargo: formData.cargo,
+        tipoDocumento: formData.tipoDocumento,
+        tipoPersonal: formData.tipoPersonal,
+      }, token);
+
+      const nuevoCandidato: Carpeta = {
+        id: Date.now().toString(),
+        nombre: formData.campo1,
+        cedula: formData.campo2,
+        cargo: formData.cargo,
+        tipoDocumento: formData.tipoDocumento,
+        tipoPersonal: formData.tipoPersonal,
+        fechaCreacion: new Date().toLocaleDateString("es-ES"),
+        enlace: enlace,
+      };
+
+      setCarpetas((prev) => [...prev, nuevoCandidato]);
+      setIsOpen(false);
+      setCurrentLink(enlace);
+      setIsLinkDialogOpen(true);
+      setFormData({
+        campo1: "",
+        campo2: "",
+        cargo: "",
+        tipoDocumento: "",
+        tipoPersonal: "",
+      });
+      console.log("Candidato", nuevoCandidato);
+    } catch (error) {
+      // Manejo de error opcional
+      console.error("Error creando candidato:", error);
+      
     }
-
-    setCarpetas((prev) => [...prev, nuevaCarpeta])
-
-    setIsOpen(false)
-    setCurrentLink(enlace)
-    setIsLinkDialogOpen(true)
-    setFormData({
-      campo1: "",
-      campo2: "",
-      cargo: "",
-      tipoDocumento: "",
-      tipoPersonal: "",
-    })
+    
   }
 
   const handleInputChange = (field: string, value: string) => {
@@ -75,6 +91,8 @@ export default function SeleccionPage() {
       [field]: value,
     }))
   }
+
+
 
   const copyToClipboard = () => {
     if (linkInputRef.current) {
