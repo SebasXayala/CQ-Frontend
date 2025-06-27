@@ -6,6 +6,7 @@ export const loginWithNextAuth = async (email: string, password: string) => {
         redirect: false,
         email,
         password,
+        token: true, // Ensure token is requested
     })
     return result
 }

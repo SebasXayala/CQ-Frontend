@@ -9,6 +9,8 @@ import { loginWithNextAuth } from "./nextAuthHelper"
 import { LoginFormPresentation } from "./LoginFormPresentation"
 import type { LoginForm } from "./types"
 import { redirectIfStatus200 } from "./helper"
+import { getToken } from "next-auth/jwt"
+import { useSession } from "next-auth/react"
 
 // Zod schema for login form
 const loginSchema = z.object({
@@ -18,6 +20,8 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter()
+  const { data: session } = useSession(); 
+
   const {
     register,
     handleSubmit,
@@ -35,11 +39,17 @@ export default function LoginPage() {
     }
     if (responseLogin && !responseLogin.error) {
       redirectIfStatus200(responseLogin.status, router, "/dashboard")
-    }
+      }
   }
 
   return (
     <div className="min-h-screen flex bg-blue-100">
+      {/* Puedes mostrar el token para pruebas */}
+      {(session && (session as any).accessToken) && (
+        <div className="fixed top-0 left-0 bg-white text-black p-2 z-50">
+          Token: {(session as any).accessToken}
+        </div>
+      )}
       {/* Left side */}
       <div className="w-1/2 bg-teal-400 flex items-center justify-center">
         <div className="p-8 text-white">

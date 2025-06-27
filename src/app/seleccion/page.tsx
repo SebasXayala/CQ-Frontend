@@ -2,6 +2,7 @@
 
 import type React from "react"
 import { useState, useRef } from "react"
+import { useSession } from "next-auth/react"
 import Sidebar from "@/components/sidebar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,7 +29,8 @@ export default function SeleccionPage() {
   const [currentLink, setCurrentLink] = useState("")
   const [copied, setCopied] = useState(false)
   const linkInputRef = useRef<HTMLInputElement>(null)
-
+  const { data: session } = useSession();
+  
   const [formData, setFormData] = useState({
     campo1: "",
     campo2: "",
@@ -39,9 +41,8 @@ export default function SeleccionPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const carpetaId = Date.now().toString()
-
-    const enlace = `https://cafe-quindio.com/carpetas/${carpetaId}`
+    const enlace = `localhost:3001/vistaCandidato`
+    const token = (session as any)?.accessToken;
 
     const nuevaCarpeta: Carpeta = {
       id: Date.now().toString(),
