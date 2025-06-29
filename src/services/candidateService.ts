@@ -13,4 +13,19 @@ const crearCandidato = async (data: any, token: string) => {
   return res.json();
 };
 
-export { crearCandidato };
+const obtenerCandidatos = async (token: string) => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/candidate`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error(`Error obteniendo candidatos: ${res.status} ${res.statusText}`);
+  }
+
+  return res.json();
+};
+
+export { crearCandidato, obtenerCandidatos };

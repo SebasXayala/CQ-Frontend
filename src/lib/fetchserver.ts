@@ -20,13 +20,4 @@ export const fetcherServer = async (url: string, options?: RequestInit) => {
     return response.json();
 };
 
-export const crearCandidateServer = async (data: any, token: string) => {
-    return fetcherServer('/candidate', {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-    });
-};
 

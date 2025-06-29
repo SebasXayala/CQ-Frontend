@@ -279,7 +279,7 @@ export default function UsuariosPage() {
                 Nuevo
               </button>
             </div>
-            <p className="text-gray-600">Próximamente: opciones de configuración del sistema.</p>
+            <p className="text-gray-600">Próximamente</p>
           </div>
         )}
       </main>

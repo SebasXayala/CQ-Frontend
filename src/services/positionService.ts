@@ -12,4 +12,45 @@ const crearCargo = async (data: any, token: string) => {
   return res.json();
 };
 
-export { crearCargo };
+const obtenerCargos = async (token: string) => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/position`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    throw new Error("Error obteniendo cargos");
+  }
+  return res.json();
+};
+
+const modificarCargo = async (id: number, data: any, token: string) => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/position/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    throw new Error("Error modificando cargo");
+  }
+  return res.json();
+};
+
+const eliminarCargo = async (id: number, token: string) => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/position/${id}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    throw new Error("Error eliminando cargo");
+  }
+  return res.json();
+};
+
+export { crearCargo, obtenerCargos, modificarCargo, eliminarCargo };
