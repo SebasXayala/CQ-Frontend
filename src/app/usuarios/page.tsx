@@ -152,23 +152,29 @@ export default function UsuariosPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-gray-900">Lista de Perfiles de Candidatos</h2>
-              <button
-                className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold"
-                type="button"
-              >
-                Nuevo Perfil
-              </button>
+              <form onSubmit={(e) => e.preventDefault()} className="flex gap-2">
+                <input
+                  type="text"
+                  className="border rounded px-3 py-2 flex-1"
+                  placeholder="Nuevo perfil"
+                  value={cargoFilter}
+                  onChange={(e) => setCargoFilter(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold disabled:opacity-50"
+                >
+                  Crear
+                </button>
+              </form>
             </div>
-            {/* Filtro */}
-            <div className="mb-4 flex items-center gap-2">
+            <div className="flex justify-between items-center mb-4">
               <input
                 type="text"
                 className="border rounded px-3 py-2 flex-1"
                 placeholder="Buscar perfil..."
-                // Si quieres filtro para perfiles, agrega un estado y lógica similar a cargos
-                // value={perfilFilter}
-                // onChange={e => setPerfilFilter(e.target.value)}
-                disabled
+                value={cargoFilter}
+                onChange={(e) => setCargoFilter(e.target.value)}
               />
             </div>
             {loading ? (
@@ -219,38 +225,31 @@ export default function UsuariosPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-gray-900">Cargos</h2>
-              <button
-                className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold"
-                type="button"
-              >
-                Nuevo Cargo
-              </button>
+              <form onSubmit={handleCreatePosition} className="flex gap-2">
+                <input
+                  type="text"
+                  className="border rounded px-3 py-2 flex-1"
+                  placeholder="Nuevo cargo"
+                  value={newPosition}
+                  onChange={(e) => setNewPosition(e.target.value)}
+                  disabled={creating}
+                />
+                <button
+                  type="submit"
+                  className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold disabled:opacity-50"
+                  disabled={creating || !newPosition.trim()}
+                >
+                  {creating ? "Creando..." : "Crear"}
+                </button>
+              </form>
             </div>
-            <form onSubmit={handleCreatePosition} className="flex gap-2 mb-4">
-              <input
-                type="text"
-                className="border rounded px-3 py-2 flex-1"
-                placeholder="Nuevo cargo"
-                value={newPosition}
-                onChange={e => setNewPosition(e.target.value)}
-                disabled={creating}
-              />
-              <button
-                type="submit"
-                className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold disabled:opacity-50"
-                disabled={creating || !newPosition.trim()}
-              >
-                {creating ? "Creando..." : "Crear"}
-              </button>
-            </form>
-            {/* Filtro de cargos */}
-            <div className="mb-4 flex items-center gap-2">
+            <div className="flex justify-between items-center mb-4">
               <input
                 type="text"
                 className="border rounded px-3 py-2 flex-1"
                 placeholder="Buscar cargo..."
                 value={cargoFilter}
-                onChange={e => setCargoFilter(e.target.value)}
+                onChange={(e) => setCargoFilter(e.target.value)}
               />
             </div>
             {loadingPositions ? (
@@ -301,12 +300,6 @@ export default function UsuariosPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-gray-900">Configuración</h2>
-              <button
-                className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold"
-                type="button"
-              >
-                Nuevo
-              </button>
             </div>
             <p className="text-gray-600">Próximamente</p>
           </div>
