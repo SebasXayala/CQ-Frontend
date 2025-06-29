@@ -130,16 +130,15 @@ export default function UsuariosPage() {
                 className={`flex items-center px-6 py-2 rounded-lg font-medium transition-colors
                   ${activeTab === tab.key
                     ? "bg-white shadow text-gray-900"
-                    : "bg-transparent text-gray-500 hover:text-gray-900"}
-                `}
+                    : "bg-transparent text-gray-500 hover:text-gray-900"}`}
                 style={{ minWidth: 0, flex: 1, justifyContent: "center" }}
               >
                 {tab.icon}
                 {tab.label}
                 {typeof tab.count === "number" && (
                   <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-semibold
-                    ${activeTab === tab.key ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-700"}
-                  `}>
+                    ${activeTab === tab.key ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-700"}`}
+                  >
                     {tab.count}
                   </span>
                 )}
@@ -181,17 +180,34 @@ export default function UsuariosPage() {
                 <table className="min-w-full">
                   <thead className="bg-[#f5f8fa]">
                     <tr>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">ID</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {perfiles.map((perfil, idx) => (
-                      <tr key={perfil.id_profile} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                        <td className="px-6 py-4 text-sm text-gray-900">{perfil.id_profile}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{perfil.name}</td>
-                      </tr>
-                    ))}
+                    {perfiles
+                      .filter((perfil) =>
+                        perfil.name.toLowerCase().includes(cargoFilter.toLowerCase())
+                      )
+                      .map((perfil, idx) => (
+                        <tr key={perfil.id_profile} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                          <td className="px-6 py-4 text-sm text-gray-900">{perfil.name}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900">
+                            <button
+                              className="bg-[#25ABB9] text-white px-3 py-1 rounded hover:bg-[#1e8e9b] transition-colors font-semibold"
+                              type="button"
+                            >
+                              Modificar
+                            </button>
+                            <button
+                              className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition-colors font-semibold ml-2"
+                              type="button"
+                            >
+                              Eliminar
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
@@ -246,8 +262,8 @@ export default function UsuariosPage() {
                 <table className="min-w-full">
                   <thead className="bg-[#f5f8fa]">
                     <tr>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">ID</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -257,8 +273,21 @@ export default function UsuariosPage() {
                       )
                       .map((pos, idx) => (
                         <tr key={pos.id_position} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                          <td className="px-6 py-4 text-sm text-gray-900">{pos.id_position}</td>
                           <td className="px-6 py-4 text-sm text-gray-900">{pos.name}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900">
+                            <button
+                              className="bg-[#25ABB9] text-white px-3 py-1 rounded hover:bg-[#1e8e9b] transition-colors font-semibold"
+                              type="button"
+                            >
+                              Modificar
+                            </button>
+                            <button
+                              className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition-colors font-semibold ml-2"
+                              type="button"
+                            >
+                              Eliminar
+                            </button>
+                          </td>
                         </tr>
                       ))}
                   </tbody>
