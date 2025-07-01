@@ -25,7 +25,7 @@ const obtenerPerfiles = async (token: string) => {
   return res.json();
 };
 
-const modificarPerfil = async (id: number, name: any, token: string) => {
+const modificarPerfil = async (id: number, data: any, token: string) => {
   const res = await fetch(
     `${process.env.NEXT_PUBLIC_BACKEND_URL}/profile/${id}`,
     {
@@ -34,7 +34,7 @@ const modificarPerfil = async (id: number, name: any, token: string) => {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(name),
+      body: JSON.stringify(data),
     }
   );
   if (!res.ok) {
@@ -54,7 +54,15 @@ const eliminarPerfil = async (id: number, token: string) => {
     }
   );
   if (!res.ok) {
-    throw new Error("Error eliminando perfil");
+    // Intenta mostrar el error real del backend para depuración
+    let errorMsg = "Error eliminando perfil";
+    try {
+      const errorBody = await res.json();
+      errorMsg += ": " + (errorBody?.message || JSON.stringify(errorBody));
+    } catch {
+      // Si no es JSON, ignora
+    }
+    throw new Error(errorMsg);
   }
   return res.json();
 };

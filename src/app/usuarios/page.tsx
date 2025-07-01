@@ -10,6 +10,9 @@ import { obtenerRoles, crearRol, modificarRol, eliminarRol } from "@/services/ro
 import { obtenerUsuarios, crearUsuario, modificarUsuario, eliminarUsuario } from "@/services/userService"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Input } from "@/components/ui/input"
 
 interface Perfil {
   id_profile: number
@@ -22,7 +25,7 @@ interface Position {
 }
 
 interface Rol {
-  id: number
+  id_role: number
   name: string
   description?: string
 }
@@ -51,7 +54,7 @@ export default function UsuariosPage() {
   const [newRole, setNewRole] = useState("")
   const [newRoleDescription, setNewRoleDescription] = useState("")
   const [creatingRole, setCreatingRole] = useState(false)
-  const [activeTab, setActiveTab] = useState<"perfiles" | "cargos" | "configuracion" | "roles" | "usuarios">("perfiles")
+  const [activeTab, setActiveTab] = useState<"perfiles" | "cargos"  | "roles" | "usuarios">("perfiles")
   const [cargoFilter, setCargoFilter] = useState("")
   const [roleFilter, setRoleFilter] = useState("")
   const [userFilter, setUserFilter] = useState("")
@@ -75,7 +78,13 @@ export default function UsuariosPage() {
   const [modalType, setModalType] = useState<"perfil" | "cargo" | "rol" | "usuario" | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [userDialogOpen, setUserDialogOpen] = useState(false)
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false)
   const [isEditingUser, setIsEditingUser] = useState(false)
+  const [isEditingRole, setIsEditingRole] = useState(false)
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false)
+  const [isEditingProfile, setIsEditingProfile] = useState(false)
+  const [positionDialogOpen, setPositionDialogOpen] = useState(false)
+  const [isEditingPosition, setIsEditingPosition] = useState(false)
   const { data: session } = useSession()
   const token = (session as any)?.accessToken
 
@@ -202,10 +211,13 @@ export default function UsuariosPage() {
     if (!newUserEmail.trim() || !newUserPassword.trim() || !newUserRole) return
     setCreatingUser(true)
     try {
-      const created = await crearUsuario(
-        { email: newUserEmail, password: newUserPassword, id_role: newUserRole },
-        token
-      )
+      // Asegúrate de enviar el id_role como número
+      const payload = {
+        email: newUserEmail,
+        password: newUserPassword,
+        id_role: typeof newUserRole === "string" ? Number(newUserRole) : newUserRole,
+      }
+      const created = await crearUsuario(payload, token)
       setUsuarios(prev => [...prev, created])
       setNewUserEmail("")
       setNewUserPassword("")
@@ -236,12 +248,12 @@ export default function UsuariosPage() {
     setModalOpen(true)
   }
 
-  const handleOpenEditRol = (rol: Rol) => {
-    setErrorMsg(null)
+  const openEditRoleDialog = (rol: Rol) => {
+    setIsEditingRole(true)
     setEditRol(rol)
     setEditRolName(rol.name)
-    setModalType("rol")
-    setModalOpen(true)
+    setRoleDialogOpen(true)
+    setErrorMsg(null)
   }
 
   const openCreateUserDialog = () => {
@@ -254,7 +266,7 @@ export default function UsuariosPage() {
     setErrorMsg(null)
   }
 
-  const handleOpenEditUsuario = (usuario: Usuario) => {
+  const openEditUsuarioDialog = (usuario: Usuario) => {
     setIsEditingUser(true)
     setEditUsuario(usuario)
     setEditUsuarioEmail(usuario.email)
@@ -264,10 +276,44 @@ export default function UsuariosPage() {
     setErrorMsg(null)
   }
 
+  const openEditProfileDialog = (perfil: Perfil) => {
+    setIsEditingProfile(true)
+    setEditPerfil(perfil)
+    setEditPerfilName(perfil.name)
+    setProfileDialogOpen(true)
+    setErrorMsg(null)
+  }
+
+  const openCreateProfileDialog = () => {
+    setIsEditingProfile(false)
+    setEditPerfil(null)
+    setEditPerfilName("")
+    setProfileDialogOpen(true)
+    setErrorMsg(null)
+  }
+
+  const openEditPositionDialog = (cargo: Position) => {
+    setIsEditingPosition(true)
+    setEditCargo(cargo)
+    setEditCargoName(cargo.name)
+    setPositionDialogOpen(true)
+    setErrorMsg(null)
+  }
+
+  const openCreatePositionDialog = () => {
+    setIsEditingPosition(false)
+    setEditCargo(null)
+    setEditCargoName("")
+    setPositionDialogOpen(true)
+    setErrorMsg(null)
+  }
+
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
-    if (!editUsuarioEmail.trim() || !editUsuarioRole || (!isEditingUser && !editUsuarioPassword.trim())) return
+    // Asegúrate de enviar el id_role como número
+    const roleValue = editUsuarioRole === "" ? "" : Number(editUsuarioRole)
+    if (!editUsuarioEmail.trim() || !roleValue || (!isEditingUser && !editUsuarioPassword.trim())) return
     try {
       if (isEditingUser && editUsuario) {
         const updated = await modificarUsuario(
@@ -275,7 +321,7 @@ export default function UsuariosPage() {
           {
             email: editUsuarioEmail,
             password: editUsuarioPassword || undefined,
-            id_role: editUsuarioRole
+            id_role: roleValue
           },
           token
         )
@@ -283,10 +329,12 @@ export default function UsuariosPage() {
           usuarios.map(u => u.id_user === editUsuario.id_user ? { ...u, ...updated } : u)
         )
       } else {
-        const created = await crearUsuario(
-          { email: editUsuarioEmail, password: editUsuarioPassword, id_role: editUsuarioRole },
-          token
-        )
+        const payload = {
+          email: editUsuarioEmail,
+          password: editUsuarioPassword,
+          id_role: roleValue,
+        }
+        const created = await crearUsuario(payload, token)
         setUsuarios(prev => [...prev, created])
       }
       setUserDialogOpen(false)
@@ -318,9 +366,11 @@ export default function UsuariosPage() {
     setErrorMsg(null)
     try {
       await eliminarPerfil(perfil.id_profile, token)
-      setPerfiles(perfiles => perfiles.filter(p => p.id_profile !== perfil.id_profile))
+      setPerfiles(perfiles =>
+        perfiles.filter(p => p.id_profile !== perfil.id_profile)
+      )
     } catch (err: any) {
-      setErrorMsg(err?.message || "Error eliminando perfil")
+      setErrorMsg("No se puede eliminar el perfil porque está siendo usado en otros registros.")
     }
   }
 
@@ -345,7 +395,7 @@ export default function UsuariosPage() {
       await eliminarCargo(cargo.id_position, token)
       setPositions(positions => positions.filter(c => c.id_position !== cargo.id_position))
     } catch (err: any) {
-      setErrorMsg(err?.message || "Error eliminando cargo")
+      setErrorMsg("No se puede eliminar el cargo porque está siendo usado en otros registros.")
     }
   }
 
@@ -353,9 +403,13 @@ export default function UsuariosPage() {
     if (!editRol) return
     setErrorMsg(null)
     try {
-      const updated = await modificarRol(editRol.id, { name: editRolName }, token)
+      const updated = await modificarRol(
+        editRol.id_role,
+        { name: editRolName, description: editRol.description ?? "" },
+        token
+      )
       setRoles(roles =>
-        roles.map(r => r.id === editRol.id ? { ...r, name: updated.name } : r)
+        roles.map(r => r.id_role === editRol.id_role ? { ...r, name: updated.name, description: updated.description } : r)
       )
       closeModal()
       setEditRol(null)
@@ -367,8 +421,8 @@ export default function UsuariosPage() {
     if (!confirm("¿Seguro que deseas eliminar este rol?")) return
     setErrorMsg(null)
     try {
-      await eliminarRol(rol.id, token)
-      setRoles(roles => roles.filter(r => r.id !== rol.id))
+      await eliminarRol(rol.id_role, token)
+      setRoles(roles => roles.filter(r => r.id_role !== rol.id_role))
     } catch (err: any) {
       setErrorMsg(err?.message || "Error eliminando rol")
     }
@@ -410,12 +464,7 @@ export default function UsuariosPage() {
       icon: <Settings className="w-4 h-4 mr-1" />,
       count: roles.length,
     },
-    {
-      key: "configuracion",
-      label: "Configuración",
-      icon: <Settings className="w-4 h-4 mr-1" />,
-      count: null,
-    },
+    
   ]
 
   return (
@@ -495,17 +544,38 @@ export default function UsuariosPage() {
                     </div>
                     <div className="space-y-2">
                       <label className="block text-sm font-medium">Rol</label>
-                      <select
-                        className="border rounded px-3 py-2 w-full"
-                        value={editUsuarioRole}
-                        onChange={e => setEditUsuarioRole(Number(e.target.value))}
-                        required
-                      >
-                        <option value="">Seleccione un rol</option>
-                        {roles.map(rol => (
-                          <option key={rol.id} value={rol.id}>{rol.name}</option>
-                        ))}
-                      </select>
+                      {/* Usar Select de shadcn/ui para roles */}
+                      <div className="space-y-3">
+                        <Label>Rol</Label>
+                        <Select
+                          value={
+                            editUsuarioRole === ""
+                              ? ""
+                              : (
+                                  roles.find(
+                                    r =>
+                                      String(r.id_role ?? r.id_role) === String(editUsuarioRole)
+                                  )?.name || ""
+                                )
+                          }
+                          onValueChange={value => {
+                            const rol = roles.find(r => r.name === value);
+                            setEditUsuarioRole(rol ? (rol.id_role ?? rol.id_role) : "");
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Seleccione el rol" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {roles.map(rol => (
+                              <SelectItem key={`rol-${rol.id_role ?? rol.id_role}`} value={rol.name}>
+                                {rol.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {/* El usuario solo ve el nombre del rol, nunca el id */}
+                      </div>
                     </div>
                     {errorMsg && (
                       <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
@@ -563,23 +633,22 @@ export default function UsuariosPage() {
                         (u.role?.name?.toLowerCase() || "").includes(userFilter.toLowerCase())
                       )
                       .map((usuario, idx) => (
-                        <tr key={usuario.id_user} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                        <tr key={`${usuario.id_user}-${idx}`} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                           <td className="px-6 py-4 text-sm text-gray-900">{usuario.email}</td>
                           <td className="px-6 py-4 text-sm text-gray-900">
-                            {/* Mostrar el nombre del rol igual que al crear usuario */}
-                            {usuario.role?.name || roles.find(r => r.id === usuario.id_role)?.name || "Sin rol"}
+                            {usuario.role?.name || roles.find(r => r.id_role === usuario.id_role)?.name || "Sin rol"}
                           </td>
                           <td className="px-6 py-4 text-sm text-gray-900">
                             <Button
-                              style={{ backgroundColor: "#25ABB9" }}
-                              className="text-white px-3 py-1 rounded hover:bg-[#1e8e9b] font-semibold"
                               type="button"
-                              onClick={() => handleOpenEditUsuario(usuario)}
+                              style={{ backgroundColor: "#25ABB9" }}
+                              className="text-white px-4 py-2 rounded font-semibold"
+                              onClick={() => openEditUsuarioDialog(usuario)}
                             >
                               Modificar
                             </Button>
                             <Button
-                              className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 font-semibold ml-2"
+                              className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 font-semibold ml-2"
                               type="button"
                               onClick={() => handleDeleteUsuario(usuario)}
                             >
@@ -599,21 +668,69 @@ export default function UsuariosPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-gray-900">Lista de Perfiles de Candidatos</h2>
-              <form onSubmit={(e) => e.preventDefault()} className="flex gap-2">
-                <input
-                  type="text"
-                  className="border rounded px-3 py-2 flex-1"
-                  placeholder="Nuevo perfil"
-                  value={cargoFilter}
-                  onChange={(e) => setCargoFilter(e.target.value)}
-                />
-                <button
-                  type="submit"
-                  className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold disabled:opacity-50"
-                >
-                  Crear
-                </button>
-              </form>
+              <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    style={{ backgroundColor: "#25ABB9" }}
+                    className="text-white"
+                    onClick={openCreateProfileDialog}
+                  >
+                    Crear Perfil
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>{isEditingProfile ? "Modificar Perfil" : "Crear Perfil"}</DialogTitle>
+                  </DialogHeader>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (isEditingProfile) {
+                        await handleSaveEditPerfil();
+                      } else {
+                        // Crear perfil: deberías tener una función handleCreateProfile similar a handleCreateRole
+                      }
+                      setProfileDialogOpen(false);
+                    }}
+                    className="space-y-4 mt-4"
+                  >
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium">Nombre del Perfil</label>
+                      <input
+                        type="text"
+                        className="border rounded px-3 py-2 w-full"
+                        placeholder="Nombre del perfil"
+                        value={editPerfilName}
+                        onChange={e => setEditPerfilName(e.target.value)}
+                        required
+                        autoFocus
+                      />
+                    </div>
+                    {errorMsg && (
+                      <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
+                        {errorMsg}
+                      </div>
+                    )}
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setProfileDialogOpen(false)}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="submit"
+                        style={{ backgroundColor: "#25ABB9" }}
+                        className="text-white"
+                        disabled={!editPerfilName.trim()}
+                      >
+                        {isEditingProfile ? "Guardar Cambios" : "Crear"}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
             </div>
             <div className="flex justify-between items-center mb-4">
               <input
@@ -621,7 +738,7 @@ export default function UsuariosPage() {
                 className="border rounded px-3 py-2 flex-1"
                 placeholder="Buscar perfil..."
                 value={cargoFilter}
-                onChange={(e) => setCargoFilter(e.target.value)}
+                onChange={e => setCargoFilter(e.target.value)}
               />
             </div>
             {loading ? (
@@ -646,20 +763,21 @@ export default function UsuariosPage() {
                         <tr key={perfil.id_profile} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                           <td className="px-6 py-4 text-sm text-gray-900">{perfil.name}</td>
                           <td className="px-6 py-4 text-sm text-gray-900">
-                            <button
-                              className="bg-[#25ABB9] text-white px-3 py-1 rounded hover:bg-[#1e8e9b] transition-colors font-semibold"
+                            <Button
                               type="button"
-                              onClick={() => openEdit(perfil, "perfil")}
+                              style={{ backgroundColor: "#25ABB9" }}
+                              className="text-white px-4 py-2 rounded font-semibold"
+                              onClick={() => openEditProfileDialog(perfil)}
                             >
                               Modificar
-                            </button>
-                            <button
-                              className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition-colors font-semibold ml-2"
+                            </Button>
+                            <Button
+                              className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 font-semibold ml-2"
                               type="button"
                               onClick={() => handleDeletePerfil(perfil)}
                             >
                               Eliminar
-                            </button>
+                            </Button>
                           </td>
                         </tr>
                       ))}
@@ -674,23 +792,69 @@ export default function UsuariosPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-gray-900">Cargos</h2>
-              <form onSubmit={handleCreatePosition} className="flex gap-2">
-                <input
-                  type="text"
-                  className="border rounded px-3 py-2 flex-1"
-                  placeholder="Nuevo cargo"
-                  value={newPosition}
-                  onChange={(e) => setNewPosition(e.target.value)}
-                  disabled={creating}
-                />
-                <button
-                  type="submit"
-                  className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold disabled:opacity-50"
-                  disabled={creating || !newPosition.trim()}
-                >
-                  {creating ? "Creando..." : "Crear"}
-                </button>
-              </form>
+              <Dialog open={positionDialogOpen} onOpenChange={setPositionDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    style={{ backgroundColor: "#25ABB9" }}
+                    className="text-white"
+                    onClick={openCreatePositionDialog}
+                  >
+                    Crear Cargo
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>{isEditingPosition ? "Modificar Cargo" : "Crear Cargo"}</DialogTitle>
+                  </DialogHeader>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (isEditingPosition) {
+                        await handleSaveEditCargo();
+                      } else {
+                        await handleCreatePosition(e);
+                      }
+                      setPositionDialogOpen(false);
+                    }}
+                    className="space-y-4 mt-4"
+                  >
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium">Nombre del Cargo</label>
+                      <input
+                        type="text"
+                        className="border rounded px-3 py-2 w-full"
+                        placeholder="Nombre del cargo"
+                        value={isEditingPosition ? editCargoName : newPosition}
+                        onChange={e => isEditingPosition ? setEditCargoName(e.target.value) : setNewPosition(e.target.value)}
+                        required
+                        autoFocus
+                      />
+                    </div>
+                    {errorMsg && (
+                      <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
+                        {errorMsg}
+                      </div>
+                    )}
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setPositionDialogOpen(false)}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="submit"
+                        style={{ backgroundColor: "#25ABB9" }}
+                        className="text-white"
+                        disabled={isEditingPosition ? !editCargoName.trim() : !newPosition.trim()}
+                      >
+                        {isEditingPosition ? "Guardar Cambios" : "Crear"}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
             </div>
             <div className="flex justify-between items-center mb-4">
               <input
@@ -698,7 +862,7 @@ export default function UsuariosPage() {
                 className="border rounded px-3 py-2 flex-1"
                 placeholder="Buscar cargo..."
                 value={cargoFilter}
-                onChange={(e) => setCargoFilter(e.target.value)}
+                onChange={e => setCargoFilter(e.target.value)}
               />
             </div>
             {loadingPositions ? (
@@ -723,20 +887,21 @@ export default function UsuariosPage() {
                         <tr key={pos.id_position} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                           <td className="px-6 py-4 text-sm text-gray-900">{pos.name}</td>
                           <td className="px-6 py-4 text-sm text-gray-900">
-                            <button
-                              className="bg-[#25ABB9] text-white px-3 py-1 rounded hover:bg-[#1e8e9b] transition-colors font-semibold"
+                            <Button
                               type="button"
-                              onClick={() => openEdit(pos, "cargo")}
+                              style={{ backgroundColor: "#25ABB9" }}
+                              className="text-white px-4 py-2 rounded font-semibold"
+                              onClick={() => openEditPositionDialog(pos)}
                             >
                               Modificar
-                            </button>
-                            <button
-                              className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition-colors font-semibold ml-2"
+                            </Button>
+                            <Button
+                              className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 font-semibold ml-2"
                               type="button"
                               onClick={() => handleDeleteCargo(pos)}
                             >
                               Eliminar
-                            </button>
+                            </Button>
                           </td>
                         </tr>
                       ))}
@@ -751,33 +916,96 @@ export default function UsuariosPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-gray-900">Roles</h2>
-              <form onSubmit={handleCreateRole} className="flex gap-2">
-                <input
-                  type="text"
-                  className="border rounded px-3 py-2 flex-1"
-                  placeholder="Nuevo rol"
-                  value={newRole}
-                  onChange={e => setNewRole(e.target.value)}
-                  disabled={creatingRole}
-                  required
-                />
-                <input
-                  type="text"
-                  className="border rounded px-3 py-2 flex-1"
-                  placeholder="Descripción"
-                  value={newRoleDescription}
-                  onChange={e => setNewRoleDescription(e.target.value)}
-                  disabled={creatingRole}
-                  required
-                />
-                <button
-                  type="submit"
-                  className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] transition-colors font-semibold disabled:opacity-50"
-                  disabled={creatingRole || !newRole.trim() || !newRoleDescription.trim()}
-                >
-                  {creatingRole ? "Creando..." : "Crear"}
-                </button>
-              </form>
+              <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    style={{ backgroundColor: "#25ABB9" }}
+                    className="text-white"
+                    onClick={() => {
+                      setIsEditingRole(false)
+                      setEditRol(null)
+                      setEditRolName("")
+                      setRoleDialogOpen(true)
+                      setErrorMsg(null)
+                    }}
+                  >
+                    Crear Rol
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>{isEditingRole ? "Modificar Rol" : "Crear Rol"}</DialogTitle>
+                  </DialogHeader>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (isEditingRole) {
+                        await handleSaveEditRol();
+                      } else {
+                        await handleCreateRole(e);
+                      }
+                      setRoleDialogOpen(false);
+                    }}
+                    className="space-y-4 mt-4"
+                  >
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium">Nombre del Rol</label>
+                      <input
+                        type="text"
+                        className="border rounded px-3 py-2 w-full"
+                        placeholder="Nombre del rol"
+                        value={isEditingRole ? editRolName : newRole}
+                        onChange={e => isEditingRole ? setEditRolName(e.target.value) : setNewRole(e.target.value)}
+                        required
+                        autoFocus
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium">Descripción</label>
+                      <input
+                        type="text"
+                        className="border rounded px-3 py-2 w-full"
+                        placeholder="Descripción"
+                        value={isEditingRole ? (editRol?.description ?? "") : newRoleDescription}
+                        onChange={e => {
+                          if (isEditingRole) {
+                            if (editRol) setEditRol({ ...editRol, description: e.target.value });
+                          } else {
+                            setNewRoleDescription(e.target.value);
+                          }
+                        }}
+                        required
+                      />
+                    </div>
+                    {errorMsg && (
+                      <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
+                        {errorMsg}
+                      </div>
+                    )}
+                    <div className="flex justify-end gap-2 pt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setRoleDialogOpen(false)}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="submit"
+                        style={{ backgroundColor: "#25ABB9" }}
+                        className="text-white"
+                        disabled={
+                          isEditingRole
+                            ? !editRolName.trim() || !(editRol?.description ?? "").trim()
+                            : !newRole.trim() || !newRoleDescription.trim()
+                        }
+                      >
+                        {isEditingRole ? "Guardar Cambios" : "Crear"}
+                      </Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
             </div>
             <div className="flex justify-between items-center mb-4">
               <input
@@ -808,24 +1036,25 @@ export default function UsuariosPage() {
                         rol.name.toLowerCase().includes(roleFilter.toLowerCase())
                       )
                       .map((rol, idx) => (
-                        <tr key={rol.id} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                        <tr key={rol.id_role} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                           <td className="px-6 py-4 text-sm text-gray-900">{rol.name}</td>
                           <td className="px-6 py-4 text-sm text-gray-900">{rol.description || ""}</td>
                           <td className="px-6 py-4 text-sm text-gray-900">
-                            <button
-                              className="bg-[#25ABB9] text-white px-3 py-1 rounded hover:bg-[#1e8e9b] transition-colors font-semibold"
+                            <Button
                               type="button"
-                              onClick={() => handleOpenEditRol(rol)}
+                              style={{ backgroundColor: "#25ABB9" }}
+                              className="text-white px-4 py-2 rounded font-semibold"
+                              onClick={() => openEditRoleDialog(rol)}
                             >
                               Modificar
-                            </button>
-                            <button
-                              className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 transition-colors font-semibold ml-2"
+                            </Button>
+                            <Button
+                              className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 font-semibold ml-2"
                               type="button"
                               onClick={() => handleDeleteRol(rol)}
                             >
                               Eliminar
-                            </button>
+                            </Button>
                           </td>
                         </tr>
                       ))}
@@ -833,15 +1062,6 @@ export default function UsuariosPage() {
                 </table>
               </div>
             )}
-          </div>
-        )}
-
-        {activeTab === "configuracion" && (
-          <div className="bg-white p-6 rounded-lg shadow-sm border">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold text-gray-900">Configuración</h2>
-            </div>
-            <p className="text-gray-600">Próximamente</p>
           </div>
         )}
 
@@ -853,7 +1073,7 @@ export default function UsuariosPage() {
         )}
 
         {/* Modal para editar perfil/cargo/rol/usuario */}
-        {modalOpen && (
+        {modalOpen && modalType !== "rol" && modalType !== "perfil" && modalType !== "cargo" && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
             <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-md relative animate-fadeIn">
               <button
@@ -868,8 +1088,6 @@ export default function UsuariosPage() {
                   ? "Editar Perfil"
                   : modalType === "cargo"
                   ? "Editar Cargo"
-                  : modalType === "rol"
-                  ? "Editar Rol"
                   : "Editar Usuario"}
               </h3>
               {errorMsg && (
@@ -895,12 +1113,17 @@ export default function UsuariosPage() {
                   />
                   <select
                     className="border rounded px-3 py-2 w-full mb-4"
-                    value={editUsuarioRole}
-                    onChange={e => setEditUsuarioRole(Number(e.target.value))}
+                    value={editUsuarioRole === "" ? "" : String(editUsuarioRole)}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setEditUsuarioRole(value === "" ? "" : Number(value));
+                    }}
                   >
-                    <option value="">Rol</option>
+                    <option value="">Seleccione un rol</option>
                     {roles.map(rol => (
-                      <option key={rol.id} value={rol.id}>{rol.name}</option>
+                      <option key={rol.id_role} value={String(rol.id_role)}>
+                        {rol.name}
+                      </option>
                     ))}
                   </select>
                 </>
@@ -940,8 +1163,6 @@ export default function UsuariosPage() {
                       ? handleSaveEditPerfil
                       : modalType === "cargo"
                       ? handleSaveEditCargo
-                      : modalType === "rol"
-                      ? handleSaveEditRol
                       : handleSaveUser 
                   }
                   type="button"
@@ -951,7 +1172,7 @@ export default function UsuariosPage() {
                       : modalType === "cargo"
                       ? !editCargoName.trim()
                       : modalType === "rol"
-                      ? !editRolName.trim()
+                      ? !editRolName.trim() || !(editRol?.description ?? "").trim()
                       : !editUsuarioEmail.trim() || !editUsuarioRole
                   }
                 >
@@ -965,4 +1186,7 @@ export default function UsuariosPage() {
     </div>
   )
 }
+
+
+
 
