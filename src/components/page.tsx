@@ -39,7 +39,7 @@ export default function LoginPage() {
     }
     if (responseLogin && !responseLogin.error) {
       redirectIfStatus200(responseLogin.status, router, "/dashboard")
-      }
+    }
   }
 
   return (

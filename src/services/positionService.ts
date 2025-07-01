@@ -27,7 +27,7 @@ const obtenerCargos = async (token: string) => {
 
 const modificarCargo = async (id: number, data: any, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/position/${id}`, {
-    method: "PUT",
+    method: "PATCH",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
