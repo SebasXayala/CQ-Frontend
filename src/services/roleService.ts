@@ -8,7 +8,11 @@ const obtenerRoles = async (token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error("Error obteniendo roles");
+    let errorJson = {};
+    try {
+      errorJson = await res.json();
+    } catch {}
+    throw errorJson;
   }
   return res.json();
 };
@@ -23,12 +27,11 @@ const crearRol = async (data: any, token: string) => {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    let errorMsg = "Error creando rol";
+    let errorJson = {};
     try {
-      const errorBody = await res.json();
-      errorMsg += ": " + (errorBody?.message || JSON.stringify(errorBody));
+      errorJson = await res.json();
     } catch {}
-    throw new Error(errorMsg);
+    throw errorJson;
   }
   return res.json();
 };
@@ -43,7 +46,11 @@ const modificarRol = async (id: number, data: any, token: string) => {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    throw new Error("Error modificando rol");
+    let errorJson = {};
+    try {
+      errorJson = await res.json();
+    } catch {}
+    throw errorJson;
   }
   return res.json();
 };
@@ -56,15 +63,11 @@ const eliminarRol = async (id: number, token: string) => {
     },
   });
   if (!res.ok) {
-    // Mostrar el error real del backend si existe
-    let errorMsg = "Error eliminando rol";
+    let errorJson = {};
     try {
-      const errorBody = await res.json();
-      errorMsg += ": " + (errorBody?.message || JSON.stringify(errorBody));
-    } catch {
-      // Si no es JSON, ignora
-    }
-    throw new Error(errorMsg);
+      errorJson = await res.json();
+    } catch {}
+    throw errorJson;
   }
   return res.json();
 };
