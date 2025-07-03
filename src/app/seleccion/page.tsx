@@ -97,8 +97,8 @@ export default function SeleccionPage() {
       identifier: formData.campo2,
       identifier_type: formData.tipoDocumento,
       position: idPosition,
-      profile: idProfile, 
-      candidate_status: 1, 
+      profile: idProfile,
+      candidate_status: 1,
     }
 
     try {
@@ -106,22 +106,51 @@ export default function SeleccionPage() {
 
       const candidato = await crearCandidato(payload, token)
 
-      console.log("Respuesta del servidor:", candidato) // Log para depuración
+      // Mostrar la respuesta completa para depuración
+      console.log("Respuesta cruda del servidor:", candidato)
 
-      if (!candidato || typeof candidato.id_candidate === "undefined") {
-        console.error("Error: La respuesta del servidor no contiene un id_candidate válido.")
-        throw new Error("La respuesta del servidor no contiene un id_candidate válido.")
+      // Mostrar todas las claves de la respuesta para depuración
+      if (candidato && typeof candidato === "object") {
+        console.log("Claves de la respuesta:", Object.keys(candidato))
+        if (candidato.data) {
+          console.log("Claves de candidato.data:", Object.keys(candidato.data))
+        }
+        if (candidato.candidate) {
+          console.log("Claves de candidato.candidate:", Object.keys(candidato.candidate))
+        }
+      }
+
+      // Intenta extraer el id_candidate de distintas formas
+      const id_candidate =
+        candidato?.id_candidate ??
+        candidato?.data?.id_candidate ??
+        candidato?.data?.candidate?.id_candidate ??
+        candidato?.candidate?.id_candidate
+
+      if (!id_candidate && id_candidate !== 0) {
+        console.error(candidato)
+        alert(
+          "Respuesta: " + JSON.stringify(candidato)
+        )
+        return
       }
 
       const nuevoCandidato: Carpeta = {
-        id: candidato.id_candidate.toString(),
-        nombre: candidato.name,
-        cedula: candidato.identifier,
-        cargo: candidato.position.name,
-        tipoDocumento: candidato.identifier_type,
-        tipoPersonal: candidato.candidate_status.status,
-        fechaCreacion: new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES"),
-        enlace: `localhost:3001/vistaCandidato/${candidato.id_candidate}`,
+        id: id_candidate.toString(),
+        nombre: candidato.name ?? candidato?.data?.name ?? candidato?.candidate?.name ?? "",
+        cedula: candidato.identifier ?? candidato?.data?.identifier ?? candidato?.candidate?.identifier ?? "",
+        cargo: candidato.position?.name ?? candidato?.data?.position?.name ?? candidato?.candidate?.position?.name ?? "",
+        tipoDocumento: candidato.identifier_type ?? candidato?.data?.identifier_type ?? candidato?.candidate?.identifier_type ?? "",
+        tipoPersonal: candidato.candidate_status?.status ?? candidato?.data?.candidate_status?.status ?? candidato?.candidate?.candidate_status?.status ?? "",
+        fechaCreacion:
+          candidato.selectionProcess?.start_date
+            ? new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES")
+            : candidato?.data?.selectionProcess?.start_date
+              ? new Date(candidato.data.selectionProcess.start_date).toLocaleDateString("es-ES")
+              : candidato?.candidate?.selectionProcess?.start_date
+                ? new Date(candidato.candidate.selectionProcess.start_date).toLocaleDateString("es-ES")
+                : "",
+        enlace: `localhost:3001/vistaCandidato/${id_candidate}`,
       }
 
       setCarpetas((prev) => [...prev, nuevoCandidato])
@@ -138,6 +167,7 @@ export default function SeleccionPage() {
       console.log("Candidato creado:", nuevoCandidato)
     } catch (error) {
       console.error("Error creando candidato:", error)
+      alert("Ocurrió un error al crear el candidato. Revisa la consola para más detalles.")
     }
   }
 
