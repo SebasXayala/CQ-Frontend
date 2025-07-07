@@ -32,11 +32,8 @@ export default function Sidebar() {
             </div>
             <nav className="py-2">
                 <NavItem href="/dashboard">Dashboard</NavItem>
-                <NavItem href="/seleccion">Selección</NavItem>
-                <NavItem href="/contratacion">Contratación</NavItem>
-                <NavItem href="/digitalizacion">Digitalización</NavItem>
+                <NavItem href="/seleccion">Selección de Candidatos</NavItem>
                 <NavItem href="/repositorio">Repositorio de Carpetas</NavItem>
-                <NavItem href="/calibracion">Calibración de Desempeño</NavItem>
                 <NavItem href="/usuarios">Gestión de Usuarios</NavItem>
             </nav>
             <div className="absolute bottom-4 left-0 right-0 px-4">
