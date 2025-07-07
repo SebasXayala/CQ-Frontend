@@ -106,10 +106,8 @@ export default function SeleccionPage() {
 
       const candidato = await crearCandidato(payload, token)
 
-      // Mostrar la respuesta completa para depuración
       console.log("Respuesta cruda del servidor:", candidato)
 
-      // Mostrar todas las claves de la respuesta para depuración
       if (candidato && typeof candidato === "object") {
         console.log("Claves de la respuesta:", Object.keys(candidato))
         if (candidato.data) {
@@ -120,7 +118,6 @@ export default function SeleccionPage() {
         }
       }
 
-      // Intenta extraer el id_candidate de distintas formas
       const id_candidate =
         candidato?.id_candidate ??
         candidato?.data?.id_candidate ??
@@ -193,7 +190,7 @@ export default function SeleccionPage() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex min-h-screen w-full">
       <Sidebar />
       <main className="flex-1 p-6 overflow-auto">
         <div className="flex justify-between items-center mb-6">
@@ -203,7 +200,7 @@ export default function SeleccionPage() {
             <DialogTrigger asChild>
               <Button className="bg-teal-600 hover:bg-teal-700 text-white">
                 <Plus className="w-4 h-4 mr-2" />
-                Crear Carpeta
+                Crear Candidato
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">

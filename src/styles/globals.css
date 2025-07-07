@@ -6,7 +6,10 @@
 .login-container {
   min-height: 100vh;
   display: flex;
-  background-color: white;
+  .login-container {
+  background-color: white; 
+}
+;
 }
 
 .login-left {
@@ -74,7 +77,7 @@
 }
 
 .btn-login {
-  background-color: #25ABB9;
+  background-color: #25ABB9;    
   color: #fff;
   font-weight: bold;
   padding: 0.75rem 0;
@@ -92,5 +95,126 @@
 .btn-login:hover,
 .btn-login:focus {
   background-color: #1f93a0;
+}
+
+.side-menu {
+  width: 260px;
+  min-width: 200px;
+  background: #fff;
+  height: 100vh;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: width 0.2s;
+  z-index: 100;
+}
+
+.side-menu-closed {
+  width: 56px;
+  min-width: 56px;
+}
+
+.side-menu-toggle {
+  position: absolute;
+  top: 1rem;
+  right: -18px;
+  width: 36px;
+  height: 36px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 101;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.side-menu-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  align-items: center;
+  padding-top: 2rem;
+}
+
+.side-menu-logo {
+  width: 180px;
+  margin: 2rem ;
+  transition: width 0.2s;
+}
+
+.side-menu-closed .side-menu-logo {
+  width: 36px;
+  margin-bottom: 1rem;
+}
+
+.side-menu-nav {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.side-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  color: #25ABB9;   
+  text-decoration: none;
+  border-radius: 0.5rem;
+  transition: background 0.2s, color 0.2s;
+  font-size: 1rem;
+}
+
+.side-menu-link:hover,
+.side-menu-link:focus {
+  background: #e0f7fa;
+  color: #25ABB9;
+}
+
+.side-menu-closed .side-menu-link .side-menu-text {
+  display: none;
+}
+
+.side-menu-icon {
+  font-size: 1.3rem;
+}
+
+.side-menu-bottom {
+  width: 100%;
+  padding: 1rem 0;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.side-menu-version {
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.side-menu-logout {
+  color: #d32f2f;
+}
+
+.side-menu-logout:hover,
+.side-menu-logout:focus {
+  background: #ffebee;
+  color: #b71c1c;
+}
+
+.app-background {
+  background: url("/assets/fondo_1_2.jpg") no-repeat center center fixed;
+  background-size: cover;
+  background-position: center;
+  min-height: 100vh;
+  width: 100%;
 }
 
