@@ -1,0 +1,75 @@
+.login-container, 
+.login-container * {
+  box-sizing: border-box;
+}
+
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  background-color: white;
+}
+
+.login-left {
+  width: 60%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: url('/assets/fondo_1_3.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-height: 100vh; 
+  position: relative;
+  z-index: 1;
+}
+
+.login-title {
+  font-size: 3rem;
+  font-weight: bold;
+  margin-bottom: 1rem;
+}
+
+.login-right {
+  width: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-form-container {
+  width: 100%;
+  max-width: 28rem;
+  padding: 2rem;
+}
+
+.login-form-title {
+  font-size: 2.25rem;
+  font-weight: 400;
+  margin-bottom: 2.5rem;
+  text-align: center;
+  color: #111827;
+}
+
+.login-recover-container {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #374151;
+}
+
+.login-recover-link {
+  font-weight: bold;
+  color: #111827;
+  text-decoration: none;
+}
+
+.login-logo {
+  max-width: 320px;
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto 2rem auto;
+}
+
