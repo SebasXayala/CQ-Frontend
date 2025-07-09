@@ -42,10 +42,10 @@ export function LoginFormPresentation({ onSubmit, errors, register, isLoading }:
             </div>
             <button
                 type="submit"
-                className="w-full py-2 bg-gray-800 text-white rounded-md mt-2 shadow-md hover:bg-gray-900 transition"
+                className="btn-login"
                 disabled={isLoading}
             >
-                {isLoading ? "Cargando..." : "Iniciar Sesión"}
+                {isLoading ? "Cargando..." : "Iniciar sesión"}
             </button>
         </form>
     )

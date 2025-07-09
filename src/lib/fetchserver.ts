@@ -4,8 +4,6 @@ export const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:
 
 export const fetcherServer = async (url: string, options?: RequestInit) => {
 
-    // get token o coockies session next auth
-
     const response = await fetch(`${API_URL}${url}`, {
         ...options,
         headers: {
@@ -21,3 +19,5 @@ export const fetcherServer = async (url: string, options?: RequestInit) => {
 
     return response.json();
 };
+
+

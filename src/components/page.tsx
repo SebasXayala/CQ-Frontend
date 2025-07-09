@@ -2,12 +2,16 @@
 
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import '../styles/globals.css'
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { loginWithNextAuth } from "./nextAuthHelper"
 import { LoginFormPresentation } from "./LoginFormPresentation"
 import type { LoginForm } from "./types"
+import { redirectIfStatus200 } from "./helper"
+import { getToken } from "next-auth/jwt"
+import { useSession } from "next-auth/react"
 
 // Zod schema for login form
 const loginSchema = z.object({
@@ -17,6 +21,8 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter()
+  const { data: session } = useSession(); 
+
   const {
     register,
     handleSubmit,
@@ -32,30 +38,36 @@ export default function LoginPage() {
       alert("Error de inicio de sesión: " + responseLogin.error)
       return
     }
-    router.push("/dashboard")
+    if (responseLogin && !responseLogin.error) {
+      redirectIfStatus200(responseLogin.status, router, "/dashboard")
+    }
   }
 
   return (
-    <div className="min-h-screen flex bg-blue-100">
+    <div className="login-container">
       {/* Left side */}
-      <div className="w-1/2 bg-teal-400 flex items-center justify-center">
-        <div className="p-8 text-white">
-          <h1 className="text-5xl font-bold mb-4">Café Quindío</h1>
+      <div className="login-left">
+        <div className="login-left-content">
+          {/* Puedes dejar vacío o agregar algo si lo deseas */}
         </div>
       </div>
       {/* Right side */}
-      <div className="w-1/2 flex items-center justify-center">
-        <div className="w-full max-w-md p-8">
-          <h1 className="text-4xl font-normal mb-10 text-center text-gray-900">Café Quindío</h1>
+      <div className="login-right">
+        <div className="login-form-container">
+          <img
+            src="/assets/logo_cq_azul_letras.jpg"
+            alt="Café Quindío Logo"
+            className="login-logo"
+          />
           <LoginFormPresentation
             onSubmit={handleSubmit(onSubmit)}
             errors={errors}
             register={register}
             isLoading={isSubmitting}
           />
-          <div className="mt-4 flex items-center justify-between text-xs text-gray-700">
+          <div className="login-recover-container">
             <span>¿Olvidaste tu contraseña?</span>
-            <Link href="/recuperar" className="font-bold text-gray-900">
+            <Link href="/recuperar" className="login-recover-link">
               Recuperar contraseña
             </Link>
           </div>

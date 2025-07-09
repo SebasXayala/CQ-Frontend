@@ -1,53 +1,69 @@
 "use client"
-import type React from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { cn } from "../lib/utils"  
-import { LogOut } from "lucide-react"
+import {
+  LogOut,
+  BarChart3,
+  Users,
+  Folder,
+  Settings,
+  ChevronLeft,
+  ChevronRight
+} from "lucide-react"
+
+import "../styles/globals.css"
 
 interface NavItemProps {
-    href: string
-    children: React.ReactNode
+  href: string
+  icon: React.ReactNode
+  text: string
 }
 
-function NavItem({href, children}: NavItemProps) {
-    const pathname = usePathname()
-    const isActive = pathname === href
+function NavItem({ href, icon, text }: NavItemProps) {
+  const pathname = usePathname()
+  const isActive = pathname === href
 
-    return (
-        <Link
-            href={href}
-            className={cn("block py-2 px-4 hover:bg-gray-100 transition-colors", isActive && "font-medium bg-gray-100")}
-        >
-            {children}
-        </Link>
-    )
+  return (
+    <Link
+      href={href}
+      className={`side-menu-link ${isActive ? "side-menu-link-active" : ""}`}
+    >
+      <span className="side-menu-icon">{icon}</span>
+      <span className="side-menu-text">{text}</span>
+    </Link>
+  )
 }
 
 export default function Sidebar() {
-    return (
-        <div className="w-64 h-full border-r bg-white">
-            <div className="p-4 border-b">
-                <h1 className="text-xl font-bold">Café Quindío</h1>
-            </div>
-            <nav className="py-2">
-                <NavItem href="/dashboard">Dashboard</NavItem>
-                <NavItem href="/seleccion">Selección</NavItem>
-                <NavItem href="/contratacion">Contratación</NavItem>
-                <NavItem href="/digitalizacion">Digitalización</NavItem>
-                <NavItem href="/repositorio">Repositorio de Carpetas</NavItem>
-                <NavItem href="/calibracion">Calibración de Desempeño</NavItem>
-                <NavItem href="/usuarios">Gestión de Usuarios</NavItem>
-            </nav>
-            <div className="absolute bottom-4 left-0 right-0 px-4">
-                <Link
-                    href="/"
-                    className="flex items-center gap-2 py-2 px-4 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                >
-                    <LogOut size={16} />
-                    Salir
-                </Link>
-            </div>
+  const [open, setOpen] = useState(true)
+
+  return (
+    <aside className={`side-menu${open ? "" : " side-menu-closed"}`}>
+      <button className="side-menu-toggle" onClick={() => setOpen(!open)}>
+        {open ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+      </button>
+      <div className="side-menu-content">
+        <img
+          src="/assets/logo_cq_azul_letras.jpg"
+          alt="Café Quindío"
+          className="side-menu-logo"
+        />
+        <nav className="side-menu-nav">
+          <NavItem href="/dashboard" icon={<BarChart3 size={20} />} text="Dashboard" />
+          <NavItem href="/seleccion" icon={<Users size={20} />} text="Selección de Candidatos" />
+          <NavItem href="/repositorio" icon={<Folder size={20} />} text="Repositorio" />
+          <NavItem href="/usuarios" icon={<Settings size={20} />} text="Gestión de Usuarios" />
+        </nav>
+        <div className="side-menu-bottom">
+          <Link href="/" className="side-menu-link side-menu-logout">
+            <span className="side-menu-icon">
+              <LogOut size={20} />
+            </span>
+            <span className="side-menu-text">Cerrar sesión</span>
+          </Link>
         </div>
-    )
+      </div>
+    </aside>
+  )
 }

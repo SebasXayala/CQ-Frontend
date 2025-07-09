@@ -1,4 +1,5 @@
 import NextAuth from "next-auth";
+import { getToken } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 
 const handler = NextAuth({
@@ -23,7 +24,7 @@ const handler = NextAuth({
             method: "POST",
             body: JSON.stringify({
               email: credentials?.email,
-              password: credentials?.password,
+              password: credentials?.password
             }),
             headers: { "Content-Type": "application/json" },
           }
@@ -31,12 +32,31 @@ const handler = NextAuth({
         const user = await res.json();
 
         if (user.error) throw user;
-
+        if (user.access_token && user.user) {
+          return { ...user.user, token: user.access_token };
+        }
+        if (user.access_token) {
+          return { ...user, token: user.access_token };
+        }
         return user;
       },
     }),
   ],
-
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token.accessToken = (user as any).token;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      (session as any).accessToken = token.accessToken;
+      console.log("Session callback:", session);
+      return session;
+      
+    },
+  },
+  secret: process.env.NEXTAUTH_SECRET,
 });
 
 export { handler as GET, handler as POST };

@@ -1,7 +1,7 @@
 "use client"
 
-import type React from "react"
-import { useState, useRef } from "react"
+import React, { useState, useRef, useEffect } from "react"
+import { useSession } from "next-auth/react"
 import Sidebar from "@/components/sidebar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,6 +9,9 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Plus, Folder, User, FileText, Copy, Check, LinkIcon } from "lucide-react"
+import { obtenerCargos } from "@/services/positionService"
+import { obtenerPerfiles } from "@/services/profileService"
+import { crearCandidato, obtenerCandidatos } from "@/services/candidateService"
 
 interface Carpeta {
   id: string
@@ -28,6 +31,7 @@ export default function SeleccionPage() {
   const [currentLink, setCurrentLink] = useState("")
   const [copied, setCopied] = useState(false)
   const linkInputRef = useRef<HTMLInputElement>(null)
+  const { data: session } = useSession()
 
   const [formData, setFormData] = useState({
     campo1: "",
@@ -37,35 +41,131 @@ export default function SeleccionPage() {
     tipoPersonal: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [cargosDisponibles, setCargosDisponibles] = useState<{ id_position: string, name: string }[]>([])
+  const [perfilesDisponibles, setPerfilesDisponibles] = useState<{ id_profile: string, name: string }[]>([])
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const token = (session as any)?.accessToken
+      try {
+        const cargos = await obtenerCargos(token)
+        const perfiles = await obtenerPerfiles(token)
+        const candidatos = await obtenerCandidatos(token)
+
+        setCargosDisponibles(cargos.map((cargo: any) => ({ id_position: cargo.id_position, name: cargo.name }))) // Asegúrate de incluir id_position
+        setPerfilesDisponibles(perfiles.map((perfil: any) => ({ id_profile: perfil.id_profile, name: perfil.name }))) // Asegúrate de incluir id_profile
+
+        setCarpetas(
+          candidatos.map((candidato: any) => ({
+            id: candidato.id_candidate,
+            nombre: candidato.name,
+            cedula: candidato.identifier,
+            cargo: candidato.position.name,
+            tipoDocumento: candidato.identifier_type,
+            tipoPersonal: candidato.candidate_status.status,
+            fechaCreacion: new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES"),
+            enlace: `localhost:3001/vistaCandidato`,
+          }))
+        )
+      } catch (error) {
+        console.error("Error obteniendo datos:", error)
+      }
+    }
+    fetchData()
+  }, [session])
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const carpetaId = Date.now().toString()
+    const token = (session as any)?.accessToken
 
-    const enlace = `https://cafe-quindio.com/carpetas/${carpetaId}`
-
-    const nuevaCarpeta: Carpeta = {
-      id: Date.now().toString(),
-      nombre: formData.campo1,
-      cedula: formData.campo2,
-      cargo: formData.cargo,
-      tipoDocumento: formData.tipoDocumento,
-      tipoPersonal: formData.tipoPersonal,
-      fechaCreacion: new Date().toLocaleDateString("es-ES"),
-      enlace: enlace,
+    if (cargosDisponibles.length === 0 || perfilesDisponibles.length === 0) {
+      console.error("Error: Los datos de cargos o perfiles no están cargados.")
+      return
     }
 
-    setCarpetas((prev) => [...prev, nuevaCarpeta])
+    // Encuentra el ID del cargo y perfil seleccionados
+    const idPosition = cargosDisponibles.find((cargo) => cargo.name === formData.cargo)?.id_position
+    const idProfile = perfilesDisponibles.find((perfil) => perfil.name === formData.tipoPersonal)?.id_profile
 
-    setIsOpen(false)
-    setCurrentLink(enlace)
-    setIsLinkDialogOpen(true)
-    setFormData({
-      campo1: "",
-      campo2: "",
-      cargo: "",
-      tipoDocumento: "",
-      tipoPersonal: "",
-    })
+    if (!idPosition || !idProfile) {
+      console.error("Error: No se pudo encontrar el ID del cargo o perfil seleccionado.")
+      return
+    }
+
+    const payload = {
+      name: formData.campo1,
+      identifier: formData.campo2,
+      identifier_type: formData.tipoDocumento,
+      position: idPosition,
+      profile: idProfile,
+      candidate_status: 1,
+    }
+
+    try {
+      console.log("Payload enviado al servidor:", payload) 
+
+      const candidato = await crearCandidato(payload, token)
+
+      console.log("Respuesta cruda del servidor:", candidato)
+
+      if (candidato && typeof candidato === "object") {
+        console.log("Claves de la respuesta:", Object.keys(candidato))
+        if (candidato.data) {
+          console.log("Claves de candidato.data:", Object.keys(candidato.data))
+        }
+        if (candidato.candidate) {
+          console.log("Claves de candidato.candidate:", Object.keys(candidato.candidate))
+        }
+      }
+
+      const id_candidate =
+        candidato?.id_candidate ??
+        candidato?.data?.id_candidate ??
+        candidato?.data?.candidate?.id_candidate ??
+        candidato?.candidate?.id_candidate
+
+      if (!id_candidate && id_candidate !== 0) {
+        console.error(candidato)
+        alert(
+          "Respuesta: " + JSON.stringify(candidato)
+        )
+        return
+      }
+
+      const nuevoCandidato: Carpeta = {
+        id: id_candidate.toString(),
+        nombre: candidato.name ?? candidato?.data?.name ?? candidato?.candidate?.name ?? "",
+        cedula: candidato.identifier ?? candidato?.data?.identifier ?? candidato?.candidate?.identifier ?? "",
+        cargo: candidato.position?.name ?? candidato?.data?.position?.name ?? candidato?.candidate?.position?.name ?? "",
+        tipoDocumento: candidato.identifier_type ?? candidato?.data?.identifier_type ?? candidato?.candidate?.identifier_type ?? "",
+        tipoPersonal: candidato.candidate_status?.status ?? candidato?.data?.candidate_status?.status ?? candidato?.candidate?.candidate_status?.status ?? "",
+        fechaCreacion:
+          candidato.selectionProcess?.start_date
+            ? new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES")
+            : candidato?.data?.selectionProcess?.start_date
+              ? new Date(candidato.data.selectionProcess.start_date).toLocaleDateString("es-ES")
+              : candidato?.candidate?.selectionProcess?.start_date
+                ? new Date(candidato.candidate.selectionProcess.start_date).toLocaleDateString("es-ES")
+                : "",
+        enlace: `localhost:3001/vistaCandidato/${id_candidate}`,
+      }
+
+      setCarpetas((prev) => [...prev, nuevoCandidato])
+      setIsOpen(false)
+      setCurrentLink(nuevoCandidato.enlace)
+      setIsLinkDialogOpen(true)
+      setFormData({
+        campo1: "",
+        campo2: "",
+        cargo: "",
+        tipoDocumento: "",
+        tipoPersonal: "",
+      })
+      console.log("Candidato creado:", nuevoCandidato)
+    } catch (error) {
+      console.error("Error creando candidato:", error)
+      alert("Ocurrió un error al crear el candidato. Revisa la consola para más detalles.")
+    }
   }
 
   const handleInputChange = (field: string, value: string) => {
@@ -74,6 +174,8 @@ export default function SeleccionPage() {
       [field]: value,
     }))
   }
+
+
 
   const copyToClipboard = () => {
     if (linkInputRef.current) {
@@ -87,36 +189,8 @@ export default function SeleccionPage() {
     }
   }
 
-  const getCargoLabel = (cargo: string) => {
-    const cargos: { [key: string]: string } = {
-      barista: "BARISTA",
-      supervisor: "SUPERVISOR",
-      operario: "OPERARIO (A)",
-    }
-    return cargos[cargo] || cargo
-  }
-
-  const getTipoDocumentoLabel = (tipo: string) => {
-    const tipos: { [key: string]: string } = {
-      cedula: "Cédula de Ciudadanía",
-      pasaporte: "Pasaporte",
-      "cedula-extranjeria": "Cédula de Extranjería",
-    }
-    return tipos[tipo] || tipo
-  }
-
-  const getTipoPersonalLabel = (tipo: string) => {
-    const tipos: { [key: string]: string } = {
-      administrativo: "Administrativo",
-      operativo: "Operativo",
-      practicante_operativo: "Practicante Operativo",
-      practicante_administrativo: "Practicante Administrativo",
-    }
-    return tipos[tipo] || tipo
-  }
-
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex min-h-screen w-full">
       <Sidebar />
       <main className="flex-1 p-6 overflow-auto">
         <div className="flex justify-between items-center mb-6">
@@ -126,7 +200,7 @@ export default function SeleccionPage() {
             <DialogTrigger asChild>
               <Button className="bg-teal-600 hover:bg-teal-700 text-white">
                 <Plus className="w-4 h-4 mr-2" />
-                Crear Carpeta
+                Crear Candidato
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
@@ -146,6 +220,23 @@ export default function SeleccionPage() {
                 </div>
 
                 <div className="space-y-2">
+                  <Label>Tipo de Documento</Label>
+                  <Select
+                    value={formData.tipoDocumento}
+                    onValueChange={(value: string) => handleInputChange("tipoDocumento", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccione tipo de documento" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Cédula de Ciudadanía">Cédula de Ciudadanía</SelectItem>
+                      <SelectItem value="Pasaporte">Pasaporte</SelectItem>
+                      <SelectItem value="Cédula de Extranjería">Cédula de Extranjería</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="campo2">Número de Identificación</Label>
                   <Input
                     id="campo2"
@@ -156,41 +247,6 @@ export default function SeleccionPage() {
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>Tipo de Documento</Label>
-                  <Select
-                    value={formData.tipoDocumento}
-                    onValueChange={(value: string) => handleInputChange("tipoDocumento", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleccione tipo de documento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cedula">Cédula de Ciudadanía</SelectItem>
-                      <SelectItem value="pasaporte">Pasaporte</SelectItem>
-                      <SelectItem value="cedula-extranjeria">Cédula de Extranjería</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Tipo de Personal</Label>
-                  <Select
-                    value={formData.tipoPersonal}
-                    onValueChange={(value: string) => handleInputChange("tipoPersonal", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleccione tipo de personal" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="administrativo">Administrativo</SelectItem>
-                      <SelectItem value="operativo">Operativo</SelectItem>
-                      <SelectItem value="practicante_operativo">Practicante Operativo</SelectItem>
-                      <SelectItem value="practicante_administrativo">Practicante Administrativo</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
                 <div className="space-y-3">
                   <Label>Cargo</Label>
                   <Select value={formData.cargo} onValueChange={(value: string) => handleInputChange("cargo", value)}>
@@ -198,9 +254,26 @@ export default function SeleccionPage() {
                       <SelectValue placeholder="Seleccione el cargo" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="barista">Barista</SelectItem>
-                      <SelectItem value="supervisor">Supervisor</SelectItem>
-                      <SelectItem value="operario">Operario (A)</SelectItem>
+                      {cargosDisponibles.map((cargo) => (
+                        <SelectItem key={cargo.id_position} value={cargo.name}>
+                          {cargo.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-3">
+                  <Label>Perfil</Label>
+                  <Select value={formData.tipoPersonal} onValueChange={(value: string) => handleInputChange("tipoPersonal", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccione el perfil" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {perfilesDisponibles.map((perfil) => (
+                        <SelectItem key={perfil.id_profile} value={perfil.name}>
+                          {perfil.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -256,55 +329,39 @@ export default function SeleccionPage() {
         </Dialog>
 
         <div className="bg-white p-6 rounded-lg shadow-sm border">
-          <p className="text-gray-600 mb-6">Gestión de carpetas de selección de personal.</p>
-
-          {carpetas.length === 0 ? (
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-              <Folder className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-500">No hay carpetas creadas aún.</p>
-              <p className="text-sm text-gray-400 mt-2">Haz clic en "Crear Carpeta" para comenzar.</p>
+          <p className="text-gray-600 mb-6">Gestión de selección de candidatos.</p>
+          
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="min-w-full">
+                <thead className="bg-gray-100">
+                  <tr>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cédula</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Estado</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {carpetas.map((carpeta, idx) => (
+                    <tr key={carpeta.id} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                      <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
+                      <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
+                      <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
+                      <td className="px-6 py-4 text-sm text-gray-900">{carpeta.tipoPersonal}</td>
+                      <td className="px-6 py-4 text-sm text-gray-900">
+                        <Button
+                          className="bg-teal-600 hover:bg-teal-700 text-white"
+                          onClick={() => window.location.href = `/carrusel}`}
+                        >
+                          Ver Carrusel
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : (
-            <div className="space-y-4">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Carpetas Creadas ({carpetas.length})</h2>
-              <div className="grid gap-4">
-                {carpetas.map((carpeta) => (
-                  <div
-                    key={carpeta.id}
-                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start space-x-3">
-                        <Folder className="w-8 h-8 text-teal-600 mt-1" />
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-gray-900 mb-1">{carpeta.nombre}</h3>
-                          <p className="text-gray-600 text-sm mb-3">{carpeta.cedula}</p>
-                          <div className="flex flex-wrap gap-4 text-sm">
-                            <div className="flex items-center space-x-1">
-                              <FileText className="w-4 h-4 text-gray-400" />
-                              <span className="text-gray-600">{getCargoLabel(carpeta.cargo)}</span>
-                            </div>
-                            <div className="flex items-center space-x-1">
-                              <FileText className="w-4 h-4 text-gray-400" />
-                              <span className="text-gray-600">{getTipoDocumentoLabel(carpeta.tipoDocumento)}</span>
-                            </div>
-                            <div className="flex items-center space-x-1">
-                              <User className="w-4 h-4 text-gray-400" />
-                              <span className="text-gray-600">{getTipoPersonalLabel(carpeta.tipoPersonal)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs text-gray-500">Creada el</p>
-                        <p className="text-sm font-medium text-gray-700">{carpeta.fechaCreacion}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </main>
     </div>
