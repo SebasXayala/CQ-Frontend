@@ -1,78 +1,104 @@
 "use client"
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
-const folderSvg = (
-  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-folder">
-    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2z" />
+const API_BASE = "https://cq-backend-production.up.railway.app";
+
+const fileSvg = (
+  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-file">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <polyline points="14 2 14 8 20 8" />
   </svg>
 );
 
-const folderCheckSvg = (
-  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-folder">
-    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2z" />
+const fileCheckSvg = (
+  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="feather feather-file">
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <polyline points="14 2 14 8 20 8" />
     <polyline points="9 14 12 17 22 7" stroke="#22c55e" fill="none" />
   </svg>
 );
 
-// Simulación de consulta al backend
-const fetchItems = async () => {
-  return [
-    "Documento de Identidad",
-    "Certificado de Estudios",
-    "Comprobante de Domicilio",
-    "Hoja de Vida",
-    "Foto tipo documento",
-    "Certificado Médico",
-    "Referencias Personales",
-    "Referencias Laborales"
-  ];
-};
-
 export default function UploadPage() {
-  const [items, setItems] = useState<string[]>([]);
+  const [documents, setDocuments] = useState<any[]>([]);
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  React.useEffect(() => {
-    fetchItems().then(data => {
-      setItems(data);
-      setIsLoading(false);
-    });
+  useEffect(() => {
+    // Obtener el id_profile y el token del localStorage
+    const profileStr = localStorage.getItem("candidate_profile");
+    const token = localStorage.getItem("candidate_token");
+    let id_profile = 1; // fallback
+    if (profileStr) {
+      try {
+        const profile = JSON.parse(profileStr);
+        id_profile = profile.id_profile;
+      } catch {}
+    }
+    let headers = new Headers();
+    if (token) {
+      headers.append("Authorization", `Bearer ${token}`);
+    }
+    fetch(`${API_BASE}/api/v1/list_document/profile/${id_profile}`, {
+      headers,
+    })
+      .then(res => {
+        if (!res.ok) throw new Error("Error al obtener documentos");
+        return res.json();
+      })
+      .then(data => {
+        setDocuments(data);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        setError("No se pudieron cargar los documentos requeridos");
+        setIsLoading(false);
+      });
   }, []);
 
   const handleFileChange = (idx: number, file: File | null) => {
-    setFiles(prev => ({ ...prev, [items[idx]]: file }));
+    setFiles(prev => ({ ...prev, [documents[idx].id_required_documents]: file }));
     setOpenIndex(null);
   };
 
   if (isLoading) return <div className="p-8">Cargando...</div>;
+  if (error) return <div className="p-8 text-red-500">{error}</div>;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100">
       <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-3xl">
-        <h2 className="text-lg font-semibold mb-6">Subida de Documentos:</h2>
+        <h2 className="text-2xl font-bold mb-6 text-gray-900 text-center">Subida de Documentos:</h2>
         <div className="grid grid-cols-5 gap-6">
-          {items.map((item, idx) => {
-            const uploaded = !!files[item];
+          {documents.map((doc, idx) => {
+            const uploaded = !!files[doc.id_required_documents];
+            const fileName = files[doc.id_required_documents]?.name;
             return (
-              <div key={item} className="flex flex-col items-center">
+              <div key={doc.id_required_documents} className="flex flex-col items-center">
                 <button
                   type="button"
                   className={`focus:outline-none ${uploaded ? "text-green-500" : "text-gray-700"}`}
                   onClick={() => setOpenIndex(idx)}
                 >
-                  {uploaded ? folderCheckSvg : folderSvg}
+                  {uploaded ? fileCheckSvg : fileSvg}
                 </button>
-                <span className="text-xs text-center mt-2 mb-1 w-24 break-words">{item}</span>
+                <span className="text-xs text-gray-900 font-medium text-center mt-2 mb-1 w-28 break-words">{doc.name_required_documents}</span>
                 {openIndex === idx && (
-                  <input
-                    type="file"
-                    className="mt-1 text-xs"
-                    onChange={e => handleFileChange(idx, e.target.files?.[0] || null)}
-                    autoFocus
-                  />
+                  <div className="flex flex-col items-center w-full">
+                    <label className="cursor-pointer bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded shadow text-xs transition mb-1">
+                      Seleccionar archivo
+                      <input
+                        type="file"
+                        className="hidden"
+                        onChange={e => handleFileChange(idx, e.target.files?.[0] || null)}
+                        autoFocus
+                      />
+                    </label>
+                    <span className="text-xs text-teal-700 font-semibold mt-1 min-h-[18px]">
+                      {fileName ? `Archivo: ${fileName}` : "Ningún archivo seleccionado"}
+                    </span>
+                  </div>
                 )}
                 {uploaded && (
                   <span className="text-green-600 text-xs mt-1">Subido</span>

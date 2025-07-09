@@ -4,23 +4,44 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function SubidaPage() {
-  const [numeroDocumento, setNumeroDocumento] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
-    if (!numeroDocumento) {
-      setError("El número de documento es requerido");
+    if (!email || !password) {
+      setError("Todos los campos son requeridos");
       return;
     }
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const res = await fetch("https://cq-backend-production.up.railway.app/api/v1/auth/candidate_login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Error de autenticación");
+      }
+      const data = await res.json();
+      // Guardar el perfil y el token en localStorage
+      if (data.candidate && data.candidate.profile) {
+        localStorage.setItem("candidate_profile", JSON.stringify(data.candidate.profile));
+      }
+      if (data.access_token) {
+        localStorage.setItem("candidate_token", data.access_token);
+      }
       router.push("/subida/upload");
-    }, 1000);
+    } catch (err: any) {
+      setError(err.message || "Error de autenticación");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -30,20 +51,32 @@ export default function SubidaPage() {
         onSubmit={handleSubmit}
       >
         <div>
-          <label className="block text-sm mb-1 text-gray-700" htmlFor="numeroDocumento">
-            Numero de Documento
+          <label className="block text-sm mb-1 text-gray-700" htmlFor="email">
+            Correo electrónico
           </label>
           <input
-            id="numeroDocumento"
-            type="text"
+            id="email"
+            type="email"
             className="text-gray-900 w-full px-4 py-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-teal-400"
-            value={numeroDocumento}
-            onChange={e => setNumeroDocumento(e.target.value)}
+            value={email}
+            onChange={e => setEmail(e.target.value)}
           />
-          {error && (
-            <p className="text-red-500 text-xs mt-1">{error}</p>
-          )}
         </div>
+        <div>
+          <label className="block text-sm mb-1 text-gray-700" htmlFor="password">
+            Contraseña
+          </label>
+          <input
+            id="password"
+            type="password"
+            className="text-gray-900 w-full px-4 py-2 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-teal-400"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+          />
+        </div>
+        {error && (
+          <p className="text-red-500 text-xs mt-1">{error}</p>
+        )}
         <button
           type="submit"
           className="w-full py-2 bg-gray-800 text-white rounded-md mt-2 shadow-md hover:bg-gray-900 transition"
