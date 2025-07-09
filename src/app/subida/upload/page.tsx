@@ -67,10 +67,10 @@ export default function UploadPage() {
   if (error) return <div className="p-8 text-red-500">{error}</div>;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-3xl">
-        <h2 className="text-2xl font-bold mb-6 text-gray-900 text-center">Subida de Documentos:</h2>
-        <div className="grid grid-cols-5 gap-6">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-cover bg-no-repeat" style={{ backgroundImage: 'url(/assets/fondo_1_2.jpg)' }}>
+      <div className="bg-white bg-opacity-90 p-12 rounded-lg shadow-md w-full max-w-5xl">
+        <h2 className="text-3xl font-bold mb-8 text-gray-900 text-center">Subida de Documentos:</h2>
+        <div className="grid grid-cols-4 md:grid-cols-5 gap-10">
           {documents.map((doc, idx) => {
             const uploaded = !!files[doc.id_required_documents];
             const fileName = files[doc.id_required_documents]?.name;
@@ -78,12 +78,16 @@ export default function UploadPage() {
               <div key={doc.id_required_documents} className="flex flex-col items-center">
                 <button
                   type="button"
-                  className={`focus:outline-none ${uploaded ? "text-green-500" : "text-gray-700"}`}
+                  className={`focus:outline-none ${uploaded ? "text-green-500" : "text-gray-700"} mb-2 mt-2`}
                   onClick={() => setOpenIndex(idx)}
                 >
-                  {uploaded ? fileCheckSvg : fileSvg}
+                  {uploaded
+                    ? React.cloneElement(fileCheckSvg, { width: 48, height: 48, style: { marginBottom: 8 } })
+                    : React.cloneElement(fileSvg, { width: 48, height: 48, style: { marginBottom: 8 } })}
                 </button>
-                <span className="text-xs text-gray-900 font-medium text-center mt-2 mb-1 w-28 break-words">{doc.name_required_documents}</span>
+                <span className="text-base text-gray-900 font-bold text-center mb-2 w-36 break-words leading-tight">
+                  {doc.name_required_documents}
+                </span>
                 {openIndex === idx && (
                   <div className="flex flex-col items-center w-full">
                     <label className="cursor-pointer bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded shadow text-xs transition mb-1">
