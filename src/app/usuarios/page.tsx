@@ -94,7 +94,7 @@ export default function UsuariosPage() {
         })
         const data = await res.json()
         setPerfiles(Array.isArray(data) ? data : data.data || [])
-      } catch (error) {
+      } catch {
         setPerfiles([])
       } finally {
         setLoading(false)
@@ -115,7 +115,7 @@ export default function UsuariosPage() {
         })
         const data = await res.json()
         setPositions(Array.isArray(data) ? data : data.data || [])
-      } catch (error) {
+      } catch {
         setPositions([])
       } finally {
         setLoadingPositions(false)
@@ -202,45 +202,7 @@ export default function UsuariosPage() {
     }
   }
 
-  const handleCreateUser = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newUserEmail.trim() || !newUserPassword.trim() || !newUserRole || !token) return
-
-    try {
-      // Asegúrate de enviar el id_role como número
-      const payload = {
-        email: newUserEmail,
-        password: newUserPassword,
-        id_role: typeof newUserRole === "string" ? Number(newUserRole) : newUserRole,
-      }
-      const created = await crearUsuario(payload, token)
-      setUsuarios(prev => [...prev, created])
-      setNewUserEmail("")
-      setNewUserPassword("")
-      setNewUserRole("")
-    } catch {
-      setErrorMsg("Error creando usuario")
-    }
-  }
-
   const closeModal = () => { setModalOpen(false); setErrorMsg(null); }
-  const openEdit = (item: Perfil | Position | Usuario, type: "perfil" | "cargo" | "usuario") => {
-    setErrorMsg(null)
-    if (type === "perfil") {
-      setEditPerfil(item as Perfil)
-      setEditPerfilName((item as Perfil).name)
-    } else if (type === "cargo") {
-      setEditCargo(item as Position)
-      setEditCargoName((item as Position).name)
-    } else if (type === "usuario") {
-      setEditUsuario(item as Usuario)
-      setEditUsuarioEmail((item as Usuario).email)
-      setEditUsuarioPassword("")
-      setEditUsuarioRole((item as Usuario).id_role)
-    }
-    setModalType(type)
-    setModalOpen(true)
-  }
 
   const openEditRoleDialog = (rol: Rol) => {
     setIsEditingRole(true)
@@ -342,8 +304,8 @@ export default function UsuariosPage() {
       setEditUsuarioEmail("")
       setEditUsuarioPassword("")
       setEditUsuarioRole("")
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Error guardando usuario")
+    } catch {
+      setErrorMsg("Error guardando usuario")
     }
   }
 
@@ -357,8 +319,8 @@ export default function UsuariosPage() {
       )
       closeModal()
       setEditPerfil(null)
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Error modificando perfil")
+    } catch {
+      setErrorMsg("Error modificando perfil")
     }
   }
   const handleDeletePerfil = async (perfil: Perfil) => {
@@ -384,8 +346,8 @@ export default function UsuariosPage() {
       )
       closeModal()
       setEditCargo(null)
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Error modificando cargo")
+    } catch {
+      setErrorMsg("Error modificando cargo")
     }
   }
   const handleDeleteCargo = async (cargo: Position) => {
@@ -413,8 +375,8 @@ export default function UsuariosPage() {
       )
       closeModal()
       setEditRol(null)
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Error modificando rol")
+    } catch {
+      setErrorMsg("Error modificando rol")
     }
   }
   const handleDeleteRol = async (rol: Rol) => {
@@ -423,8 +385,8 @@ export default function UsuariosPage() {
     try {
       await eliminarRol(rol.id_role, token)
       setRoles(roles => roles.filter(r => r.id_role !== rol.id_role))
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Error eliminando rol")
+    } catch {
+      setErrorMsg("Error eliminando rol")
     }
   }
 
@@ -434,8 +396,8 @@ export default function UsuariosPage() {
     try {
       await eliminarUsuario(usuario.id_user, token)
       setUsuarios(usuarios => usuarios.filter(u => u.id_user !== usuario.id_user))
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Error eliminando usuario")
+    } catch {
+      setErrorMsg("Error eliminando usuario")
     }
   }
 
@@ -479,7 +441,7 @@ export default function UsuariosPage() {
             {tabList.map((tab, idx) => (
               <button
                 key={tab.key || idx}
-                onClick={() => setActiveTab(tab.key as any)}
+                onClick={() => setActiveTab(tab.key as "perfiles" | "cargos" | "roles" | "usuarios")}
                 className={`flex items-center px-6 py-2 rounded-lg font-medium transition-colors
                   ${activeTab === tab.key
                     ? "bg-white shadow text-gray-900"
