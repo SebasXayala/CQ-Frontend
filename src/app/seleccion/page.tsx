@@ -48,7 +48,7 @@ export default function SeleccionPage() {
     const fetchData = async () => {
       const token = (session as { accessToken?: string })?.accessToken
       if (!token) return;
-      
+
       try {
         const cargos = await obtenerCargos(token)
         const perfiles = await obtenerPerfiles(token)
@@ -87,7 +87,7 @@ export default function SeleccionPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const token = (session as { accessToken?: string })?.accessToken
-    
+
     if (!token) {
       console.error("Error: No hay token de autenticación")
       return
@@ -117,7 +117,7 @@ export default function SeleccionPage() {
     }
 
     try {
-      console.log("Payload enviado al servidor:", payload) 
+      console.log("Payload enviado al servidor:", payload)
 
       const candidato = await crearCandidato(payload, token)
 
@@ -345,38 +345,38 @@ export default function SeleccionPage() {
 
         <div className="bg-white p-6 rounded-lg shadow-sm border">
           <p className="text-gray-600 mb-6">Gestión de selección de candidatos.</p>
-          
-            <div className="overflow-x-auto rounded-lg border">
-              <table className="min-w-full">
-                <thead className="bg-gray-100">
-                  <tr>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cédula</th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Estado</th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
+
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="min-w-full">
+              <thead className="bg-gray-100">
+                <tr>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cédula</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Estado</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {carpetas.map((carpeta, idx) => (
+                  <tr key={carpeta.id} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.tipoPersonal}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">
+                      <Button
+                        className="bg-teal-600 hover:bg-teal-700 text-white"
+                        onClick={() => window.location.href = `/carrusel}`}
+                      >
+                        Ver Carrusel
+                      </Button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {carpetas.map((carpeta, idx) => (
-                    <tr key={carpeta.id} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                      <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
-                      <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
-                      <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
-                      <td className="px-6 py-4 text-sm text-gray-900">{carpeta.tipoPersonal}</td>
-                      <td className="px-6 py-4 text-sm text-gray-900">
-                        <Button
-                          className="bg-teal-600 hover:bg-teal-700 text-white"
-                          onClick={() => window.location.href = `/carrusel}`}
-                        >
-                          Ver Carrusel
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
     </div>

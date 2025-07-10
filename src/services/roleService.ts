@@ -16,7 +16,7 @@ const obtenerRoles = async (token: string) => {
     let errorJson = {};
     try {
       errorJson = await res.json();
-    } catch {}
+    } catch { }
     throw errorJson;
   }
   return res.json();
@@ -35,7 +35,7 @@ const crearRol = async (data: RoleData, token: string) => {
     let errorJson = {};
     try {
       errorJson = await res.json();
-    } catch {}
+    } catch { }
     throw errorJson;
   }
   return res.json();
@@ -54,7 +54,7 @@ const modificarRol = async (id: number, data: RoleData, token: string) => {
     let errorJson = {};
     try {
       errorJson = await res.json();
-    } catch {}
+    } catch { }
     throw errorJson;
   }
   return res.json();
@@ -71,7 +71,7 @@ const eliminarRol = async (id: number, token: string) => {
     let errorJson = {};
     try {
       errorJson = await res.json();
-    } catch {}
+    } catch { }
     throw errorJson;
   }
   return res.json();

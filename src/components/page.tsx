@@ -20,7 +20,7 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter()
-  const { data: session } = useSession(); 
+  const { data: session } = useSession();
 
   const {
     register,

@@ -52,7 +52,7 @@ const handler = NextAuth({
       (session as { accessToken?: string }).accessToken = token.accessToken as string;
       console.log("Session callback:", session);
       return session;
-      
+
     },
   },
   secret: process.env.NEXTAUTH_SECRET,
