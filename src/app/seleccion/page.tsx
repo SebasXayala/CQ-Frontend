@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Plus, Folder, User, FileText, Copy, Check, LinkIcon } from "lucide-react"
+import { Plus, Copy, Check, LinkIcon } from "lucide-react"
 import { obtenerCargos } from "@/services/positionService"
 import { obtenerPerfiles } from "@/services/profileService"
 import { crearCandidato, obtenerCandidatos } from "@/services/candidateService"
@@ -46,17 +46,27 @@ export default function SeleccionPage() {
 
   useEffect(() => {
     const fetchData = async () => {
-      const token = (session as any)?.accessToken
+      const token = (session as { accessToken?: string })?.accessToken
+      if (!token) return;
+      
       try {
         const cargos = await obtenerCargos(token)
         const perfiles = await obtenerPerfiles(token)
         const candidatos = await obtenerCandidatos(token)
 
-        setCargosDisponibles(cargos.map((cargo: any) => ({ id_position: cargo.id_position, name: cargo.name }))) // Asegúrate de incluir id_position
-        setPerfilesDisponibles(perfiles.map((perfil: any) => ({ id_profile: perfil.id_profile, name: perfil.name }))) // Asegúrate de incluir id_profile
+        setCargosDisponibles(cargos.map((cargo: { id_position: string, name: string }) => ({ id_position: cargo.id_position, name: cargo.name }))) // Asegúrate de incluir id_position
+        setPerfilesDisponibles(perfiles.map((perfil: { id_profile: string, name: string }) => ({ id_profile: perfil.id_profile, name: perfil.name }))) // Asegúrate de incluir id_profile
 
         setCarpetas(
-          candidatos.map((candidato: any) => ({
+          candidatos.map((candidato: {
+            id_candidate: string;
+            name: string;
+            identifier: string;
+            position: { name: string };
+            identifier_type: string;
+            candidate_status: { status: string };
+            selectionProcess: { start_date: string };
+          }) => ({
             id: candidato.id_candidate,
             nombre: candidato.name,
             cedula: candidato.identifier,
@@ -76,7 +86,12 @@ export default function SeleccionPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const token = (session as any)?.accessToken
+    const token = (session as { accessToken?: string })?.accessToken
+    
+    if (!token) {
+      console.error("Error: No hay token de autenticación")
+      return
+    }
 
     if (cargosDisponibles.length === 0 || perfilesDisponibles.length === 0) {
       console.error("Error: Los datos de cargos o perfiles no están cargados.")

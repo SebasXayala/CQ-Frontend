@@ -1,5 +1,10 @@
 "use server";
 
+interface RoleData {
+  name: string;
+  description?: string;
+}
+
 const obtenerRoles = async (token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/roles`, {
     method: "GET",
@@ -17,7 +22,7 @@ const obtenerRoles = async (token: string) => {
   return res.json();
 };
 
-const crearRol = async (data: any, token: string) => {
+const crearRol = async (data: RoleData, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/roles`, {
     method: "POST",
     headers: {
@@ -36,7 +41,7 @@ const crearRol = async (data: any, token: string) => {
   return res.json();
 };
 
-const modificarRol = async (id: number, data: any, token: string) => {
+const modificarRol = async (id: number, data: RoleData, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/roles/${id}`, {
     method: "PATCH",
     headers: {

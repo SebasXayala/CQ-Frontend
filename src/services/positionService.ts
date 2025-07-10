@@ -1,6 +1,10 @@
 "use server";
 
-const crearCargo = async (data: any, token: string) => {
+interface PositionData {
+  name: string;
+}
+
+const crearCargo = async (data: PositionData, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/position`, {
     method: "POST",
     headers: {
@@ -25,7 +29,7 @@ const obtenerCargos = async (token: string) => {
   return res.json();
 };
 
-const modificarCargo = async (id: number, data: any, token: string) => {
+const modificarCargo = async (id: number, data: PositionData, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/position/${id}`, {
     method: "PATCH",
     headers: {

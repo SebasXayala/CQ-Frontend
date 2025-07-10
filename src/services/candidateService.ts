@@ -1,7 +1,15 @@
 "use server";
 
+interface CandidateData {
+  name: string;
+  identifier: string;
+  identifier_type: string;
+  position: string;
+  profile: string;
+  candidate_status: number;
+}
 
-const crearCandidato = async (data: any, token: string) => {
+const crearCandidato = async (data: CandidateData, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/candidate`, {
     method: "POST",
     headers: {

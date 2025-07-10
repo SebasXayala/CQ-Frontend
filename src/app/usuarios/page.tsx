@@ -12,7 +12,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
 
 interface Perfil {
   id_profile: number
@@ -50,11 +49,9 @@ export default function UsuariosPage() {
   const [roles, setRoles] = useState<Rol[]>([])
   const [loadingRoles, setLoadingRoles] = useState(true)
   const [newPosition, setNewPosition] = useState("")
-  const [creating, setCreating] = useState(false)
   const [newRole, setNewRole] = useState("")
   const [newRoleDescription, setNewRoleDescription] = useState("")
-  const [creatingRole, setCreatingRole] = useState(false)
-  const [activeTab, setActiveTab] = useState<"perfiles" | "cargos"  | "roles" | "usuarios">("perfiles")
+  const [activeTab, setActiveTab] = useState<"perfiles" | "cargos" | "roles" | "usuarios">("perfiles")
   const [cargoFilter, setCargoFilter] = useState("")
   const [roleFilter, setRoleFilter] = useState("")
   const [userFilter, setUserFilter] = useState("")
@@ -69,7 +66,6 @@ export default function UsuariosPage() {
   const [newUserEmail, setNewUserEmail] = useState("")
   const [newUserPassword, setNewUserPassword] = useState("")
   const [newUserRole, setNewUserRole] = useState<number | "">("")
-  const [creatingUser, setCreatingUser] = useState(false)
   const [editUsuario, setEditUsuario] = useState<Usuario | null>(null)
   const [editUsuarioEmail, setEditUsuarioEmail] = useState("")
   const [editUsuarioPassword, setEditUsuarioPassword] = useState("")
@@ -86,7 +82,7 @@ export default function UsuariosPage() {
   const [positionDialogOpen, setPositionDialogOpen] = useState(false)
   const [isEditingPosition, setIsEditingPosition] = useState(false)
   const { data: session } = useSession()
-  const token = (session as any)?.accessToken
+  const token = (session as { accessToken?: string })?.accessToken
 
   useEffect(() => {
     const fetchPerfiles = async () => {
@@ -133,6 +129,8 @@ export default function UsuariosPage() {
   // Cargar roles
   useEffect(() => {
     const fetchRoles = async () => {
+      if (!token) return;
+
       try {
         const data = await obtenerRoles(token)
         setRoles(Array.isArray(data) ? data : data.data || [])
@@ -148,6 +146,8 @@ export default function UsuariosPage() {
   // Cargar usuarios
   useEffect(() => {
     const fetchUsuarios = async () => {
+      if (!token) return;
+
       try {
         const data = await obtenerUsuarios(token)
         setUsuarios(Array.isArray(data) ? data : data.data || [])
@@ -162,8 +162,8 @@ export default function UsuariosPage() {
 
   const handleCreatePosition = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newPosition.trim()) return
-    setCreating(true)
+    if (!newPosition.trim() || !token) return
+
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/Position`, {
         method: "POST",
@@ -183,33 +183,29 @@ export default function UsuariosPage() {
       } else {
         setErrorMsg("Error creando cargo")
       }
-    } catch (err: any) {
+    } catch {
       setErrorMsg("Error creando cargo")
-    } finally {
-      setCreating(false)
     }
   }
 
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newRole.trim() || !newRoleDescription.trim()) return
-    setCreatingRole(true)
+    if (!newRole.trim() || !newRoleDescription.trim() || !token) return
+
     try {
       const created = await crearRol({ name: newRole, description: newRoleDescription }, token)
       setRoles(prev => [...prev, created])
       setNewRole("")
       setNewRoleDescription("")
-    } catch (err: any) {
+    } catch {
       setErrorMsg("Error creando rol")
-    } finally {
-      setCreatingRole(false)
     }
   }
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newUserEmail.trim() || !newUserPassword.trim() || !newUserRole) return
-    setCreatingUser(true)
+    if (!newUserEmail.trim() || !newUserPassword.trim() || !newUserRole || !token) return
+
     try {
       // Asegúrate de enviar el id_role como número
       const payload = {
@@ -222,10 +218,8 @@ export default function UsuariosPage() {
       setNewUserEmail("")
       setNewUserPassword("")
       setNewUserRole("")
-    } catch (err: any) {
+    } catch {
       setErrorMsg("Error creando usuario")
-    } finally {
-      setCreatingUser(false)
     }
   }
 
@@ -311,6 +305,12 @@ export default function UsuariosPage() {
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
+
+    if (!token) {
+      setErrorMsg("No hay token de autenticación")
+      return
+    }
+
     // Asegúrate de enviar el id_role como número
     const roleValue = editUsuarioRole === "" ? "" : Number(editUsuarioRole)
     if (!editUsuarioEmail.trim() || !roleValue || (!isEditingUser && !editUsuarioPassword.trim())) return
@@ -348,7 +348,7 @@ export default function UsuariosPage() {
   }
 
   const handleSaveEditPerfil = async () => {
-    if (!editPerfil) return
+    if (!editPerfil || !token) return
     setErrorMsg(null)
     try {
       const updated = await modificarPerfil(editPerfil.id_profile, { name: editPerfilName }, token)
@@ -362,20 +362,20 @@ export default function UsuariosPage() {
     }
   }
   const handleDeletePerfil = async (perfil: Perfil) => {
-    if (!confirm("¿Seguro que deseas eliminar este perfil?")) return
+    if (!confirm("¿Seguro que deseas eliminar este perfil?") || !token) return
     setErrorMsg(null)
     try {
       await eliminarPerfil(perfil.id_profile, token)
       setPerfiles(perfiles =>
         perfiles.filter(p => p.id_profile !== perfil.id_profile)
       )
-    } catch (err: any) {
+    } catch {
       setErrorMsg("No se puede eliminar el perfil porque está siendo usado en otros registros.")
     }
   }
 
   const handleSaveEditCargo = async () => {
-    if (!editCargo) return
+    if (!editCargo || !token) return
     setErrorMsg(null)
     try {
       const updated = await modificarCargo(editCargo.id_position, { name: editCargoName }, token)
@@ -389,18 +389,18 @@ export default function UsuariosPage() {
     }
   }
   const handleDeleteCargo = async (cargo: Position) => {
-    if (!confirm("¿Seguro que deseas eliminar este cargo?")) return
+    if (!confirm("¿Seguro que deseas eliminar este cargo?") || !token) return
     setErrorMsg(null)
     try {
       await eliminarCargo(cargo.id_position, token)
       setPositions(positions => positions.filter(c => c.id_position !== cargo.id_position))
-    } catch (err: any) {
+    } catch {
       setErrorMsg("No se puede eliminar el cargo porque está siendo usado en otros registros.")
     }
   }
 
   const handleSaveEditRol = async () => {
-    if (!editRol) return
+    if (!editRol || !token) return
     setErrorMsg(null)
     try {
       const updated = await modificarRol(
@@ -418,7 +418,7 @@ export default function UsuariosPage() {
     }
   }
   const handleDeleteRol = async (rol: Rol) => {
-    if (!confirm("¿Seguro que deseas eliminar este rol?")) return
+    if (!confirm("¿Seguro que deseas eliminar este rol?") || !token) return
     setErrorMsg(null)
     try {
       await eliminarRol(rol.id_role, token)
@@ -429,7 +429,7 @@ export default function UsuariosPage() {
   }
 
   const handleDeleteUsuario = async (usuario: Usuario) => {
-    if (!confirm("¿Seguro que deseas eliminar este usuario?")) return
+    if (!confirm("¿Seguro que deseas eliminar este usuario?") || !token) return
     setErrorMsg(null)
     try {
       await eliminarUsuario(usuario.id_user, token)
@@ -464,7 +464,7 @@ export default function UsuariosPage() {
       icon: <Settings className="w-4 h-4 mr-1" />,
       count: roles.length,
     },
-    
+
   ]
 
   return (
@@ -552,11 +552,11 @@ export default function UsuariosPage() {
                             editUsuarioRole === ""
                               ? ""
                               : (
-                                  roles.find(
-                                    r =>
-                                      String(r.id_role ?? r.id_role) === String(editUsuarioRole)
-                                  )?.name || ""
-                                )
+                                roles.find(
+                                  r =>
+                                    String(r.id_role ?? r.id_role) === String(editUsuarioRole)
+                                )?.name || ""
+                              )
                           }
                           onValueChange={value => {
                             const rol = roles.find(r => r.name === value);
@@ -1072,8 +1072,8 @@ export default function UsuariosPage() {
           </div>
         )}
 
-        {/* Modal para editar perfil/cargo/rol/usuario */}
-        {modalOpen && modalType !== "rol" && modalType !== "perfil" && modalType !== "cargo" && (
+        {/* Modal para editar usuario */}
+        {modalOpen && modalType === "usuario" && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
             <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-md relative animate-fadeIn">
               <button
@@ -1084,70 +1084,42 @@ export default function UsuariosPage() {
                 ×
               </button>
               <h3 className="text-xl font-bold mb-4 text-gray-900">
-                {modalType === "perfil"
-                  ? "Editar Perfil"
-                  : modalType === "cargo"
-                  ? "Editar Cargo"
-                  : "Editar Usuario"}
+                Editar Usuario
               </h3>
               {errorMsg && (
                 <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
                   {errorMsg}
                 </div>
               )}
-              {modalType === "usuario" ? (
-                <>
-                  <input
-                    type="email"
-                    className="border rounded px-3 py-2 w-full mb-2"
-                    placeholder="Correo"
-                    value={editUsuarioEmail}
-                    onChange={e => setEditUsuarioEmail(e.target.value)}
-                  />
-                  <input
-                    type="password"
-                    className="border rounded px-3 py-2 w-full mb-2"
-                    placeholder="Contraseña (dejar vacío para no cambiar)"
-                    value={editUsuarioPassword}
-                    onChange={e => setEditUsuarioPassword(e.target.value)}
-                  />
-                  <select
-                    className="border rounded px-3 py-2 w-full mb-4"
-                    value={editUsuarioRole === "" ? "" : String(editUsuarioRole)}
-                    onChange={e => {
-                      const value = e.target.value;
-                      setEditUsuarioRole(value === "" ? "" : Number(value));
-                    }}
-                  >
-                    <option value="">Seleccione un rol</option>
-                    {roles.map(rol => (
-                      <option key={rol.id_role} value={String(rol.id_role)}>
-                        {rol.name}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : (
-                <input
-                  type="text"
-                  className="border rounded px-3 py-2 w-full mb-4"
-                  value={
-                    modalType === "perfil"
-                      ? editPerfilName
-                      : modalType === "cargo"
-                      ? editCargoName
-                      : editRolName
-                  }
-                  onChange={e =>
-                    modalType === "perfil"
-                      ? setEditPerfilName(e.target.value)
-                      : modalType === "cargo"
-                      ? setEditCargoName(e.target.value)
-                      : setEditRolName(e.target.value)
-                  }
-                  autoFocus
-                />
-              )}
+              <input
+                type="email"
+                className="border rounded px-3 py-2 w-full mb-2"
+                placeholder="Correo"
+                value={editUsuarioEmail}
+                onChange={e => setEditUsuarioEmail(e.target.value)}
+              />
+              <input
+                type="password"
+                className="border rounded px-3 py-2 w-full mb-2"
+                placeholder="Contraseña (dejar vacío para no cambiar)"
+                value={editUsuarioPassword}
+                onChange={e => setEditUsuarioPassword(e.target.value)}
+              />
+              <select
+                className="border rounded px-3 py-2 w-full mb-4"
+                value={editUsuarioRole === "" ? "" : String(editUsuarioRole)}
+                onChange={e => {
+                  const value = e.target.value;
+                  setEditUsuarioRole(value === "" ? "" : Number(value));
+                }}
+              >
+                <option value="">Seleccione un rol</option>
+                {roles.map(rol => (
+                  <option key={rol.id_role} value={String(rol.id_role)}>
+                    {rol.name}
+                  </option>
+                ))}
+              </select>
               <div className="flex justify-end gap-2">
                 <button
                   className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300"
@@ -1158,23 +1130,9 @@ export default function UsuariosPage() {
                 </button>
                 <button
                   className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] font-semibold"
-                  onClick={
-                    modalType === "perfil"
-                      ? handleSaveEditPerfil
-                      : modalType === "cargo"
-                      ? handleSaveEditCargo
-                      : handleSaveUser 
-                  }
+                  onClick={handleSaveUser}
                   type="button"
-                  disabled={
-                    modalType === "perfil"
-                      ? !editPerfilName.trim()
-                      : modalType === "cargo"
-                      ? !editCargoName.trim()
-                      : modalType === "rol"
-                      ? !editRolName.trim() || !(editRol?.description ?? "").trim()
-                      : !editUsuarioEmail.trim() || !editUsuarioRole
-                  }
+                  disabled={!editUsuarioEmail.trim() || !editUsuarioRole}
                 >
                   Guardar
                 </button>

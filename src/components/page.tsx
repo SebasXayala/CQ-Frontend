@@ -10,7 +10,6 @@ import { loginWithNextAuth } from "./nextAuthHelper"
 import { LoginFormPresentation } from "./LoginFormPresentation"
 import type { LoginForm } from "./types"
 import { redirectIfStatus200 } from "./helper"
-import { getToken } from "next-auth/jwt"
 import { useSession } from "next-auth/react"
 
 // Zod schema for login form

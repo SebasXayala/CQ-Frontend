@@ -1,6 +1,5 @@
 'use client';
 
-import { Router } from "lucide-react";
 import { signIn } from "next-auth/react"
 
 export const loginAction = async (email: string, password: string) => {
@@ -14,7 +13,7 @@ export const loginAction = async (email: string, password: string) => {
   return result
 }
 
-export function redirectIfStatus200(status: number, router: any, path: string) {
+export function redirectIfStatus200(status: number, router: { push: (path: string) => void }, path: string) {
   if (status === 200) {
     router.push(path);
   }

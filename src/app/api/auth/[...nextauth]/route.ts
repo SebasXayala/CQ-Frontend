@@ -1,5 +1,4 @@
 import NextAuth from "next-auth";
-import { getToken } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 
 const handler = NextAuth({
@@ -45,12 +44,12 @@ const handler = NextAuth({
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.accessToken = (user as any).token;
+        token.accessToken = (user as { token?: string }).token;
       }
       return token;
     },
     async session({ session, token }) {
-      (session as any).accessToken = token.accessToken;
+      (session as { accessToken?: string }).accessToken = token.accessToken as string;
       console.log("Session callback:", session);
       return session;
       
