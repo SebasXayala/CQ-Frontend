@@ -1,6 +1,7 @@
 "use client"
 import { useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname } from "next/navigation"
 import {
   LogOut,
@@ -44,10 +45,12 @@ export default function Sidebar() {
         {open ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
       </button>
       <div className="side-menu-content">
-        <img
+        <Image
           src="/assets/logo_cq_azul_letras.jpg"
           alt="Café Quindío"
           className="side-menu-logo"
+          width={150}
+          height={75}
         />
         <nav className="side-menu-nav">
           <NavItem href="/dashboard" icon={<BarChart3 size={20} />} text="Dashboard" />
