@@ -47,7 +47,7 @@ export default function SubidaPage() {
   return (
     <div className="min-h-screen flex">
       {/* Left side: Formulario sobre fondo blanco */}
-      <div className="w-1/2 flex items-center justify-center bg-white">
+      <div className="w-[40%] flex items-center justify-center bg-white">
         <div className="w-full max-w-md p-8">
           <img src="/assets/Logo_cq_azul_letras.jpg" alt="Café Quindío" className="mx-auto mb-10" style={{ maxWidth: 220 }} />
           <form
@@ -93,10 +93,10 @@ export default function SubidaPage() {
       </div>
       {/* Right side: Solo fondo */}
       <div
-        className="w-1/2 h-full min-h-screen bg-cover bg-no-repeat"
+        className="w-[60%] h-full min-h-screen bg-cover bg-no-repeat"
         style={{
-          backgroundImage: 'url(/assets/fondo_1.4.jpg)',
-          backgroundPosition: 'left',
+          backgroundImage: 'url(/assets/fondo_1_3.jpg)',
+          backgroundPosition: 'center',
         }}
       />
     </div>
