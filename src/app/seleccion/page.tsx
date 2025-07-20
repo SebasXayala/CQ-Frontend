@@ -21,6 +21,8 @@ interface Carpeta {
   cargo: string
   tipoPersonal: string
   fechaCreacion: string
+  celular?: string
+  email?: string
   enlace: string
 }
 
@@ -39,6 +41,8 @@ export default function SeleccionPage() {
     cargo: "",
     tipoDocumento: "",
     tipoPersonal: "",
+    celular: "",
+    email: "",
   })
 
   const [cargosDisponibles, setCargosDisponibles] = useState<{ id_position: string, name: string }[]>([])
@@ -66,6 +70,7 @@ export default function SeleccionPage() {
             identifier_type: string;
             candidate_status: { status: string };
             selectionProcess: { start_date: string };
+            
           }) => ({
             id: candidato.id_candidate,
             nombre: candidato.name,
@@ -111,10 +116,13 @@ export default function SeleccionPage() {
       name: formData.campo1,
       identifier: formData.campo2,
       identifier_type: formData.tipoDocumento,
+      phone: formData.celular,
+      email: formData.email,
       position: idPosition,
       profile: idProfile,
       candidate_status: 1,
     }
+
 
     try {
       console.log("Payload enviado al servidor:", payload)
@@ -152,6 +160,8 @@ export default function SeleccionPage() {
         nombre: candidato.name ?? candidato?.data?.name ?? candidato?.candidate?.name ?? "",
         cedula: candidato.identifier ?? candidato?.data?.identifier ?? candidato?.candidate?.identifier ?? "",
         cargo: candidato.position?.name ?? candidato?.data?.position?.name ?? candidato?.candidate?.position?.name ?? "",
+        celular: candidato.phone ?? candidato?.data?.phone ?? candidato?.candidate?.phone ?? "",
+        email: candidato.email ?? candidato?.data?.email ?? candidato?.candidate?.email ?? "",
         tipoDocumento: candidato.identifier_type ?? candidato?.data?.identifier_type ?? candidato?.candidate?.identifier_type ?? "",
         tipoPersonal: candidato.candidate_status?.status ?? candidato?.data?.candidate_status?.status ?? candidato?.candidate?.candidate_status?.status ?? "",
         fechaCreacion:
@@ -162,6 +172,7 @@ export default function SeleccionPage() {
               : candidato?.candidate?.selectionProcess?.start_date
                 ? new Date(candidato.candidate.selectionProcess.start_date).toLocaleDateString("es-ES")
                 : "",
+        
         enlace: `localhost:3001/vistaCandidato/${id_candidate}`,
       }
 
@@ -175,6 +186,8 @@ export default function SeleccionPage() {
         cargo: "",
         tipoDocumento: "",
         tipoPersonal: "",
+        celular: "",
+        email: "",
       })
       console.log("Candidato creado:", nuevoCandidato)
     } catch (error) {
@@ -262,6 +275,29 @@ export default function SeleccionPage() {
                   />
                 </div>
 
+                <div className="space-y-2">
+                  <Label htmlFor="celular">Celular</Label>
+                  <Input
+                    id="celular"
+                    value={formData.celular}
+                    onChange={(e) => handleInputChange("celular", e.target.value)}
+                    placeholder="Ingrese el número de celular"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange("email", e.target.value)}
+                    placeholder="Ingrese el email"
+                    required
+                  />
+                </div>
+
                 <div className="space-y-3">
                   <Label>Cargo</Label>
                   <Select value={formData.cargo} onValueChange={(value: string) => handleInputChange("cargo", value)}>
@@ -298,7 +334,7 @@ export default function SeleccionPage() {
                     Cancelar
                   </Button>
                   <Button type="submit" className="bg-teal-600 hover:bg-teal-700">
-                    Crear Carpeta
+                    Crear Candidato
                   </Button>
                 </div>
               </form>
@@ -353,6 +389,8 @@ export default function SeleccionPage() {
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cédula</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Celular</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Correo</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Estado</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
                 </tr>
@@ -363,6 +401,8 @@ export default function SeleccionPage() {
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.celular}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.email}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.tipoPersonal}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">
                       <Button

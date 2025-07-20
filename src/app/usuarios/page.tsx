@@ -4,7 +4,7 @@ import Sidebar from "@/components/sidebar"
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { Users, Briefcase, Settings } from "lucide-react"
-import { modificarPerfil, eliminarPerfil } from "@/services/profileService"
+import { modificarPerfil, eliminarPerfil, crearPerfil } from "@/services/profileService"
 import { modificarCargo, eliminarCargo } from "@/services/positionService"
 import { obtenerRoles, crearRol, modificarRol, eliminarRol } from "@/services/roleService"
 import { obtenerUsuarios, crearUsuario, modificarUsuario, eliminarUsuario } from "@/services/userService"
@@ -47,9 +47,11 @@ export default function UsuariosPage() {
   const [positions, setPositions] = useState<Position[]>([])
   const [loadingPositions, setLoadingPositions] = useState(true)
   const [roles, setRoles] = useState<Rol[]>([])
+  const [profiles, setProfiles] = useState<Rol[]>([])
   const [loadingRoles, setLoadingRoles] = useState(true)
   const [newPosition, setNewPosition] = useState("")
   const [newRole, setNewRole] = useState("")
+  const [newProfile, setNewProfile] = useState("")
   const [newRoleDescription, setNewRoleDescription] = useState("")
   const [activeTab, setActiveTab] = useState<"perfiles" | "cargos" | "roles" | "usuarios">("perfiles")
   const [cargoFilter, setCargoFilter] = useState("")
@@ -182,6 +184,22 @@ export default function UsuariosPage() {
       }
     } catch {
       setErrorMsg("Error creando cargo")
+    }
+  }
+
+  const handleCreatePerfil = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editPerfilName.trim() || !token) {
+      return
+    }
+
+    try {
+      const created = await crearPerfil({ name: editPerfilName }, token)
+      console.log("Perfil creado:", created)
+      setProfiles(prev => [...prev, created])
+      setEditPerfilName("")
+    } catch (error) {
+      console.error("Error al crear perfil:", error)
     }
   }
 
@@ -644,10 +662,10 @@ export default function UsuariosPage() {
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      if (isEditingProfile) {
+                      if (isEditingProfile ) {
                         await handleSaveEditPerfil();
                       } else {
-                        // Crear perfil: deberías tener una función handleCreateProfile similar a handleCreateRole
+                        await handleCreatePerfil(e);
                       }
                       setProfileDialogOpen(false);
                     }}

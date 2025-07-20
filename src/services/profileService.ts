@@ -13,7 +13,13 @@ const crearPerfil = async (data: ProfileData, token: string) => {
     },
     body: JSON.stringify(data),
   });
+  if (!res.ok) {
+    const errorBody = await res.text(); // intenta leer el body aunque sea texto plano
+    console.error("Error al crear perfil. Status:", res.status, "Body:", errorBody);
+    throw new Error("Error creando perfil");
+  }
   return res.json();
+  
 };
 
 const obtenerPerfiles = async (token: string) => {
