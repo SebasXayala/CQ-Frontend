@@ -21,8 +21,8 @@ interface Carpeta {
   cargo: string
   tipoPersonal: string
   fechaCreacion: string
-  celular?: string
-  email?: string
+  celular: string
+  email: string
   enlace: string
 }
 
@@ -58,8 +58,8 @@ export default function SeleccionPage() {
         const perfiles = await obtenerPerfiles(token)
         const candidatos = await obtenerCandidatos(token)
 
-        setCargosDisponibles(cargos.map((cargo: { id_position: string, name: string }) => ({ id_position: cargo.id_position, name: cargo.name }))) // Asegúrate de incluir id_position
-        setPerfilesDisponibles(perfiles.map((perfil: { id_profile: string, name: string }) => ({ id_profile: perfil.id_profile, name: perfil.name }))) // Asegúrate de incluir id_profile
+        setCargosDisponibles(cargos.map((cargo: { id_position: string, name: string }) => ({ id_position: cargo.id_position, name: cargo.name })))
+        setPerfilesDisponibles(perfiles.map((perfil: { id_profile: string, name: string }) => ({ id_profile: perfil.id_profile, name: perfil.name })))
 
         setCarpetas(
           candidatos.map((candidato: {
@@ -70,7 +70,8 @@ export default function SeleccionPage() {
             identifier_type: string;
             candidate_status: { status: string };
             selectionProcess: { start_date: string };
-            
+            email: string;
+            phone: string;
           }) => ({
             id: candidato.id_candidate,
             nombre: candidato.name,
@@ -79,6 +80,8 @@ export default function SeleccionPage() {
             tipoDocumento: candidato.identifier_type,
             tipoPersonal: candidato.candidate_status.status,
             fechaCreacion: new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES"),
+            celular: candidato.phone,
+            email: candidato.email,
             enlace: `localhost:3001/vistaCandidato`,
           }))
         )
@@ -173,7 +176,7 @@ export default function SeleccionPage() {
                 ? new Date(candidato.candidate.selectionProcess.start_date).toLocaleDateString("es-ES")
                 : "",
         
-        enlace: `localhost:3001/vistaCandidato/${id_candidate}`,
+        enlace: `localhost:3001/vistaCandidato`,
       }
 
       setCarpetas((prev) => [...prev, nuevoCandidato])
@@ -379,11 +382,11 @@ export default function SeleccionPage() {
           </DialogContent>
         </Dialog>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white p-6 rounded-lg shadow-sm border" style={{ maxHeight: "700px" }}>
           <p className="text-gray-600 mb-6">Gestión de selección de candidatos.</p>
 
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="min-w-full">
+          <div className="overflow-x-auto rounded-lg border" style={{ maxHeight: "560px" }}>
+            <table className="min-w-full" style={{ maxHeight: "560px" }}>
               <thead className="bg-gray-100">
                 <tr>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cédula</th>

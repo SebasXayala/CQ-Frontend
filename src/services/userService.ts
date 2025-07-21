@@ -7,7 +7,7 @@ interface UserData {
 }
 
 const crearUsuario = async (data: UserData, token: string) => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/user/login`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/users`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
