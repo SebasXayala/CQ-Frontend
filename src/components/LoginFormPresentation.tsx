@@ -1,11 +1,15 @@
-import type { SubmitHandler } from "react-hook-form"
-import type { LoginForm } from "./types"
 import { FormEventHandler } from "react"
+import { FieldErrors, UseFormRegister } from "react-hook-form"
+
+interface LoginForm {
+    email: string;
+    password: string;
+}
 
 interface LoginFormProps {
     onSubmit: FormEventHandler<HTMLFormElement>
-    errors: Record<string, any>
-    register: any
+    errors: FieldErrors<LoginForm>
+    register: UseFormRegister<LoginForm>
     isLoading?: boolean
 }
 

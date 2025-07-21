@@ -1,7 +1,13 @@
 "use server";
 
-const crearUsuario = async (data: any, token: string) => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/users`, {
+interface UserData {
+  email: string;
+  password: string;
+  id_role: number;
+}
+
+const crearUsuario = async (data: UserData, token: string) => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/user/login`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -28,7 +34,7 @@ const obtenerUsuarios = async (token: string) => {
   return res.json();
 };
 
-const modificarUsuario = async (id: number, data: any, token: string) => {
+const modificarUsuario = async (id: number, data: Partial<UserData>, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/users/${id}`, {
     method: "PATCH",
     headers: {

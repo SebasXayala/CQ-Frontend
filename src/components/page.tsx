@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import Image from "next/image"
 import '../styles/globals.css'
 import { useForm } from "react-hook-form"
 import { z } from "zod"
@@ -10,8 +11,6 @@ import { loginWithNextAuth } from "./nextAuthHelper"
 import { LoginFormPresentation } from "./LoginFormPresentation"
 import type { LoginForm } from "./types"
 import { redirectIfStatus200 } from "./helper"
-import { getToken } from "next-auth/jwt"
-import { useSession } from "next-auth/react"
 
 // Zod schema for login form
 const loginSchema = z.object({
@@ -21,7 +20,6 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter()
-  const { data: session } = useSession(); 
 
   const {
     register,
@@ -54,10 +52,12 @@ export default function LoginPage() {
       {/* Right side */}
       <div className="login-right">
         <div className="login-form-container">
-          <img
+          <Image
             src="/assets/logo_cq_azul_letras.jpg"
             alt="Café Quindío Logo"
             className="login-logo"
+            width={200}
+            height={100}
           />
           <LoginFormPresentation
             onSubmit={handleSubmit(onSubmit)}

@@ -1,6 +1,10 @@
 "use server";
 
-const crearPerfil = async (data: any, token: string) => {
+interface ProfileData {
+  name: string;
+}
+
+const crearPerfil = async (data: ProfileData, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/profile`, {
     method: "POST",
     headers: {
@@ -9,7 +13,13 @@ const crearPerfil = async (data: any, token: string) => {
     },
     body: JSON.stringify(data),
   });
+  if (!res.ok) {
+    const errorBody = await res.text(); // intenta leer el body aunque sea texto plano
+    console.error("Error al crear perfil. Status:", res.status, "Body:", errorBody);
+    throw new Error("Error creando perfil");
+  }
   return res.json();
+  
 };
 
 const obtenerPerfiles = async (token: string) => {
@@ -25,7 +35,7 @@ const obtenerPerfiles = async (token: string) => {
   return res.json();
 };
 
-const modificarPerfil = async (id: number, data: any, token: string) => {
+const modificarPerfil = async (id: number, data: ProfileData, token: string) => {
   const res = await fetch(
     `${process.env.NEXT_PUBLIC_BACKEND_URL}/profile/${id}`,
     {
