@@ -19,7 +19,7 @@ export default function SubidaPage() {
     }
     setIsLoading(true);
     try {
-      const res = await fetch("https://cq-backend-production.up.railway.app/api/v1/auth/candidate_login", {
+      const res = await fetch("https://cq-backend-production.up.railway.app/api/v1/auth/candidate/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password })
