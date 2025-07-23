@@ -2,7 +2,7 @@ import { Users, Shield, UserCircle, Briefcase, FileText } from "lucide-react";
 import React from "react";
 import { useRouter } from "next/navigation";
 
-export type AdminMenuOption = "usuarios" | "roles" | "perfiles" | "cargos" | "documentos";
+export type AdminMenuOption = "usuarios" | "roles" | "perfiles" | "cargos" | "documentos"| "candidato";
 
 interface Option {
   key: AdminMenuOption;
@@ -16,6 +16,7 @@ const options: Option[] = [
   { key: "perfiles", label: "Perfiles", icon: <UserCircle className="w-5 h-5" /> },
   { key: "cargos", label: "Cargos", icon: <Briefcase className="w-5 h-5" /> },
   { key: "documentos", label: "Documentos", icon: <FileText className="w-5 h-5" /> },
+  { key: "candidato", label: "Candidatos", icon: <Users className="w-5 h-5" /> },
 ];
 
 interface AdminSideMenuProps {
@@ -40,11 +41,11 @@ export default function AdminSideMenu({ active, onChange, className }: AdminSide
           onClick={() => {
             onChange(opt.key);
             if (opt.key === "usuarios") {
-              router.push("/usuarios/usuario");
+              router.push("/administrador/usuario");
             } else if (opt.key === "documentos") {
-              router.push("/usuarios/documentos");
+              router.push("/administrador/documentos");
             } else {
-              router.push(`/usuarios/${opt.key}`);
+              router.push(`/administrador/${opt.key}`);
             }
           }}
         >

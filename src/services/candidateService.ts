@@ -10,7 +10,7 @@ interface CandidateData {
 }
 
 const crearCandidato = async (data: CandidateData, token: string) => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/candidate`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/folder`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -22,7 +22,7 @@ const crearCandidato = async (data: CandidateData, token: string) => {
 };
 
 const obtenerCandidatos = async (token: string) => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/candidate`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/folder`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,

@@ -56,7 +56,7 @@ export default function Sidebar() {
           <NavItem href="/dashboard" icon={<BarChart3 size={20} />} text="Dashboard" />
           <NavItem href="/seleccion" icon={<Users size={20} />} text="Selección de Candidatos" />
           <NavItem href="/repositorio" icon={<Folder size={20} />} text="Repositorio" />
-          <NavItem href="/usuarios/usuario" icon={<Settings size={20} />} text="Administración" />
+          <NavItem href="/administrador/usuario" icon={<Settings size={20} />} text="Administración" />
         </nav>
         <div className="side-menu-bottom">
           <Link href="/" className="side-menu-link side-menu-logout">

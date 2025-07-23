@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Plus, Copy, Check, LinkIcon } from "lucide-react"
 import { obtenerCargos } from "@/services/positionService"
 import { obtenerPerfiles } from "@/services/profileService"
-import { crearCandidato, obtenerCandidatos } from "@/services/candidateService"
+import { obtenerFolders, crearFolder } from "@/services/folderService"
 
 interface Carpeta {
   id: string
@@ -49,48 +49,30 @@ export default function SeleccionPage() {
   const [perfilesDisponibles, setPerfilesDisponibles] = useState<{ id_profile: string, name: string }[]>([])
 
   useEffect(() => {
-    const fetchData = async () => {
-      const token = (session as { accessToken?: string })?.accessToken
+    const fetchFolders = async () => {
+      const token = (session as { accessToken?: string })?.accessToken;
       if (!token) return;
-
       try {
-        const cargos = await obtenerCargos(token)
-        const perfiles = await obtenerPerfiles(token)
-        const candidatos = await obtenerCandidatos(token)
-
-        setCargosDisponibles(cargos.map((cargo: { id_position: string, name: string }) => ({ id_position: cargo.id_position, name: cargo.name })))
-        setPerfilesDisponibles(perfiles.map((perfil: { id_profile: string, name: string }) => ({ id_profile: perfil.id_profile, name: perfil.name })))
-
-        setCarpetas(
-          candidatos.map((candidato: {
-            id_candidate: string;
-            name: string;
-            identifier: string;
-            position: { name: string };
-            identifier_type: string;
-            candidate_status: { status: string };
-            selectionProcess: { start_date: string };
-            email: string;
-            phone: string;
-          }) => ({
-            id: candidato.id_candidate,
-            nombre: candidato.name,
-            cedula: candidato.identifier,
-            cargo: candidato.position.name,
-            tipoDocumento: candidato.identifier_type,
-            tipoPersonal: candidato.candidate_status.status,
-            fechaCreacion: new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES"),
-            celular: candidato.phone,
-            email: candidato.email,
-            enlace: `localhost:3001/vistaCandidato`,
-          }))
-        )
+        const folders = await obtenerFolders(token);
+        const carpetasAdaptadas = folders.map((folder: any) => ({
+          id: folder.id_folder?.toString() || folder.id_candidate?.toString() || folder.id?.toString() || "",
+          nombre: folder.candidate?.name || "",
+          cedula: folder.candidate?.identifier || "",
+          cargo: '',
+          tipoDocumento: folder.candidate?.identifier_type || "",
+          tipoPersonal: '',
+          fechaCreacion: folder.creation_date ? new Date(folder.creation_date).toLocaleDateString("es-ES") : "",
+          celular: folder.candidate?.phone || "",
+          email: folder.candidate?.email || "",
+          enlace: `/repositorio/${folder.id_folder || folder.id_candidate || folder.id}`,
+        }));
+        setCarpetas(carpetasAdaptadas);
       } catch (error) {
-        console.error("Error obteniendo datos:", error)
+        console.error("Error obteniendo carpetas:", error);
       }
-    }
-    fetchData()
-  }, [session])
+    };
+    fetchFolders();
+  }, [session]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -106,7 +88,6 @@ export default function SeleccionPage() {
       return
     }
 
-    // Encuentra el ID del cargo y perfil seleccionados
     const idPosition = cargosDisponibles.find((cargo) => cargo.name === formData.cargo)?.id_position
     const idProfile = perfilesDisponibles.find((perfil) => perfil.name === formData.tipoPersonal)?.id_profile
 
@@ -116,68 +97,36 @@ export default function SeleccionPage() {
     }
 
     const payload = {
-      name: formData.campo1,
-      identifier: formData.campo2,
-      identifier_type: formData.tipoDocumento,
-      phone: formData.celular,
-      email: formData.email,
-      position: idPosition,
-      profile: idProfile,
-      candidate_status: 1,
+      candidateData: {
+        name: formData.campo1,
+        identifier: formData.campo2,
+        identifier_type: formData.tipoDocumento,
+        email: formData.email,
+        phone: formData.celular,
+        profile: idProfile,
+        position: idPosition
+      }
     }
 
 
     try {
       console.log("Payload enviado al servidor:", payload)
+      const folderResponse = await crearFolder(payload, token)
+      console.log("Respuesta folderService:", folderResponse)
 
-      const candidato = await crearCandidato(payload, token)
-
-      console.log("Respuesta cruda del servidor:", candidato)
-
-      if (candidato && typeof candidato === "object") {
-        console.log("Claves de la respuesta:", Object.keys(candidato))
-        if (candidato.data) {
-          console.log("Claves de candidato.data:", Object.keys(candidato.data))
-        }
-        if (candidato.candidate) {
-          console.log("Claves de candidato.candidate:", Object.keys(candidato.candidate))
-        }
-      }
-
-      const id_candidate =
-        candidato?.id_candidate ??
-        candidato?.data?.id_candidate ??
-        candidato?.data?.candidate?.id_candidate ??
-        candidato?.candidate?.id_candidate
-
-      if (!id_candidate && id_candidate !== 0) {
-        console.error(candidato)
-        alert(
-          "Respuesta: " + JSON.stringify(candidato)
-        )
-        return
-      }
-
+      const candidato = folderResponse.candidate || {};
       const nuevoCandidato: Carpeta = {
-        id: id_candidate.toString(),
-        nombre: candidato.name ?? candidato?.data?.name ?? candidato?.candidate?.name ?? "",
-        cedula: candidato.identifier ?? candidato?.data?.identifier ?? candidato?.candidate?.identifier ?? "",
-        cargo: candidato.position?.name ?? candidato?.data?.position?.name ?? candidato?.candidate?.position?.name ?? "",
-        celular: candidato.phone ?? candidato?.data?.phone ?? candidato?.candidate?.phone ?? "",
-        email: candidato.email ?? candidato?.data?.email ?? candidato?.candidate?.email ?? "",
-        tipoDocumento: candidato.identifier_type ?? candidato?.data?.identifier_type ?? candidato?.candidate?.identifier_type ?? "",
-        tipoPersonal: candidato.candidate_status?.status ?? candidato?.data?.candidate_status?.status ?? candidato?.candidate?.candidate_status?.status ?? "",
-        fechaCreacion:
-          candidato.selectionProcess?.start_date
-            ? new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES")
-            : candidato?.data?.selectionProcess?.start_date
-              ? new Date(candidato.data.selectionProcess.start_date).toLocaleDateString("es-ES")
-              : candidato?.candidate?.selectionProcess?.start_date
-                ? new Date(candidato.candidate.selectionProcess.start_date).toLocaleDateString("es-ES")
-                : "",
-        
+        id: candidato.id_candidate?.toString() || folderResponse.id_candidate?.toString() || "",
+        nombre: candidato.name || "",
+        cedula: candidato.identifier || "",
+        cargo: folderResponse.position?.name || "",
+        celular: candidato.phone || "",
+        email: candidato.email || "",
+        tipoDocumento: candidato.identifier_type || "",
+        tipoPersonal: candidato.candidate_status?.status || "",
+        fechaCreacion: folderResponse.creation_date ? new Date(folderResponse.creation_date).toLocaleDateString("es-ES") : "",
         enlace: `localhost:3001/vistaCandidato`,
-      }
+      };
 
       setCarpetas((prev) => [...prev, nuevoCandidato])
       setIsOpen(false)
@@ -206,8 +155,6 @@ export default function SeleccionPage() {
     }))
   }
 
-
-
   const copyToClipboard = () => {
     if (linkInputRef.current) {
       linkInputRef.current.select()
@@ -229,7 +176,7 @@ export default function SeleccionPage() {
 
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-teal-600 hover:bg-teal-700 text-white">
+              <Button className="btn-gh">
                 <Plus className="w-4 h-4 mr-2" />
                 Crear Candidato
               </Button>
@@ -336,7 +283,7 @@ export default function SeleccionPage() {
                   <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                     Cancelar
                   </Button>
-                  <Button type="submit" className="bg-teal-600 hover:bg-teal-700">
+                  <Button type="submit" className="btn-gh">
                     Crear Candidato
                   </Button>
                 </div>
@@ -375,7 +322,7 @@ export default function SeleccionPage() {
               </div>
             </div>
             <div className="flex justify-end mt-4">
-              <Button onClick={() => setIsLinkDialogOpen(false)} className="bg-teal-600 hover:bg-teal-700">
+              <Button onClick={() => setIsLinkDialogOpen(false)} className="btn-gh">
                 Cerrar
               </Button>
             </div>
@@ -399,7 +346,7 @@ export default function SeleccionPage() {
                 </tr>
               </thead>
               <tbody>
-                {carpetas.map((carpeta, idx) => (
+                {carpetas.map((carpeta: Carpeta, idx: number) => (
                   <tr key={carpeta.id} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
@@ -409,7 +356,7 @@ export default function SeleccionPage() {
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.tipoPersonal}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">
                       <Button
-                        className="bg-teal-600 hover:bg-teal-700 text-white"
+                        className="btn-gh"
                         onClick={() => window.location.href = `/carrusel}`}
                       >
                         Ver Carrusel
