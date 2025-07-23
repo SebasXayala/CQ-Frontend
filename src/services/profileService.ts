@@ -1,6 +1,10 @@
 "use server";
 
-const crearPerfil = async (data: any, token: string) => {
+interface ProfileData {
+  name: string;
+}
+
+const crearPerfil = async (data: ProfileData, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/profile`, {
     method: "POST",
     headers: {
@@ -25,7 +29,7 @@ const obtenerPerfiles = async (token: string) => {
   return res.json();
 };
 
-const modificarPerfil = async (id: number, data: any, token: string) => {
+const modificarPerfil = async (id: number, data: ProfileData, token: string) => {
   const res = await fetch(
     `${process.env.NEXT_PUBLIC_BACKEND_URL}/profile/${id}`,
     {
