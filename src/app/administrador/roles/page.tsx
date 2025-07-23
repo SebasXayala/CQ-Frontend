@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Pencil, Trash2 } from "lucide-react";
 import { obtenerRoles, crearRol, modificarRol, eliminarRol } from "@/services/roleService";
 import { useSession } from "next-auth/react";
 import Sidebar from "@/components/sidebar";
@@ -204,19 +205,18 @@ export default function RolesPage() {
                             <td className="px-6 py-4 text-sm text-gray-900">{rol.description || ""}</td>
                             <td className="px-6 py-4 text-sm text-gray-900">
                               <Button
-                                variant="outline"
+                                className="btn-gh flex items-center gap-1 mr-2 px-3 py-2 text-sm"
                                 size="sm"
-                                className="mr-2"
                                 onClick={() => openEditRoleDialog(rol)}
                               >
-                                Editar
+                                <Pencil className="w-4 h-4" /> Editar
                               </Button>
                               <Button
-                                variant="outline"
+                                className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-1 px-3 py-2 text-sm"
                                 size="sm"
                                 onClick={() => handleDeleteRol(rol)}
                               >
-                                Eliminar
+                                <Trash2 className="w-4 h-4" /> Eliminar
                               </Button>
                             </td>
                           </tr>

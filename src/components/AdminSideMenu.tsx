@@ -37,7 +37,7 @@ export default function AdminSideMenu({ active, onChange, className }: AdminSide
       {options.map(opt => (
         <button
           key={opt.key}
-          className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors border ${active === opt.key ? "border-[#25ABB9] bg-blue-50 text-[#25ABB9]" : "border-transparent text-gray-700 hover:bg-gray-50"}`}
+          className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors border text-[#25ABB9] ${active === opt.key ? "border-[#25ABB9] bg-blue-50" : "border-transparent hover:bg-gray-50"}`}
           onClick={() => {
             onChange(opt.key);
             if (opt.key === "usuarios") {

@@ -8,6 +8,7 @@ import { obtenerRoles } from "@/services/roleService"
 import { obtenerUsuarios, crearUsuario, modificarUsuario, eliminarUsuario } from "@/services/userService"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { Pencil, Trash2 } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
@@ -283,19 +284,18 @@ export default function UsuarioPage() {
                               <td className="px-6 py-4 text-sm text-gray-900">{usuario.role?.name || ""}</td>
                               <td className="px-6 py-4 text-sm text-gray-900">
                                 <Button
-                                  variant="outline"
+                                  className="btn-gh flex items-center gap-1 mr-2 px-3 py-2 text-sm"
                                   size="sm"
-                                  className="mr-2"
                                   onClick={() => openEditUsuarioDialog(usuario)}
                                 >
-                                  Editar
+                                  <Pencil className="w-4 h-4" /> Editar
                                 </Button>
                                 <Button
-                                  variant="outline"
+                                  className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-1 px-3 py-2 text-sm"
                                   size="sm"
                                   onClick={() => handleDeleteUsuario(usuario)}
                                 >
-                                  Eliminar
+                                  <Trash2 className="w-4 h-4" /> Eliminar
                                 </Button>
                               </td>
                             </tr>
