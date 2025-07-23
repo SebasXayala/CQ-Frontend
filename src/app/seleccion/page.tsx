@@ -1,3 +1,5 @@
+
+// ...existing code before...
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
@@ -12,6 +14,7 @@ import { Plus, Copy, Check, LinkIcon } from "lucide-react"
 import { obtenerCargos } from "@/services/positionService"
 import { obtenerPerfiles } from "@/services/profileService"
 import { obtenerFolders, crearFolder } from "@/services/folderService"
+import { obtenerCandidatos } from "@/services/candidateService"
 
 interface Carpeta {
   id: string
@@ -23,8 +26,10 @@ interface Carpeta {
   fechaCreacion: string
   celular: string
   email: string
+  estado: string
   enlace: string
 }
+
 
 export default function SeleccionPage() {
   const [isOpen, setIsOpen] = useState(false)
@@ -44,34 +49,75 @@ export default function SeleccionPage() {
     celular: "",
     email: "",
   })
-
+  
   const [cargosDisponibles, setCargosDisponibles] = useState<{ id_position: string, name: string }[]>([])
   const [perfilesDisponibles, setPerfilesDisponibles] = useState<{ id_profile: string, name: string }[]>([])
 
+  // Cargar cargos disponibles
   useEffect(() => {
-    const fetchFolders = async () => {
+    const fetchCargos = async () => {
       const token = (session as { accessToken?: string })?.accessToken;
       if (!token) return;
       try {
-        const folders = await obtenerFolders(token);
-        const carpetasAdaptadas = folders.map((folder: any) => ({
-          id: folder.id_folder?.toString() || folder.id_candidate?.toString() || folder.id?.toString() || "",
-          nombre: folder.candidate?.name || "",
-          cedula: folder.candidate?.identifier || "",
-          cargo: '',
-          tipoDocumento: folder.candidate?.identifier_type || "",
-          tipoPersonal: '',
-          fechaCreacion: folder.creation_date ? new Date(folder.creation_date).toLocaleDateString("es-ES") : "",
-          celular: folder.candidate?.phone || "",
-          email: folder.candidate?.email || "",
-          enlace: `/repositorio/${folder.id_folder || folder.id_candidate || folder.id}`,
+        const cargos = await obtenerCargos(token);
+        setCargosDisponibles(Array.isArray(cargos) ? cargos : cargos.data || []);
+      } catch {
+        setCargosDisponibles([]);
+      }
+    };
+    fetchCargos();
+  }, [session]);
+
+  // Cargar perfiles disponibles
+  useEffect(() => {
+    const fetchPerfiles = async () => {
+      const token = (session as { accessToken?: string })?.accessToken;
+      if (!token) return;
+      try {
+        const perfiles = await obtenerPerfiles(token);
+        setPerfilesDisponibles(Array.isArray(perfiles) ? perfiles : perfiles.data || []);
+      } catch {
+        setPerfilesDisponibles([]);
+      }
+    };
+    fetchPerfiles();
+  }, [session]);
+
+  useEffect(() => {
+    const fetchCandidatos = async () => {
+      const token = (session as { accessToken?: string })?.accessToken;
+      if (!token) return;
+      try {
+        const candidatos = await obtenerCandidatos(token);
+        let listaCandidatos = [];
+        if (Array.isArray(candidatos)) {
+          listaCandidatos = candidatos;
+        } else if (candidatos && Array.isArray(candidatos.data)) {
+          listaCandidatos = candidatos.data;
+        } else if (candidatos && Array.isArray(candidatos.results)) {
+          listaCandidatos = candidatos.results;
+        } else {
+          listaCandidatos = [];
+        }
+        const carpetasAdaptadas = listaCandidatos.map((candidato: any) => ({
+          id: candidato.id_candidate?.toString() || candidato.id?.toString() || "",
+          nombre: candidato.name || "",
+          cedula: candidato.identifier || "",
+          cargo: candidato.position?.name || "",
+          tipoDocumento: candidato.identifier_type || "",
+          tipoPersonal: candidato.profile?.name || "",
+          fechaCreacion: candidato.creation_date ? new Date(candidato.creation_date).toLocaleDateString("es-ES") : "",
+          celular: candidato.phone || "",
+          email: candidato.email || "",
+          estado: candidato.candidate_status?.status || "",
+          enlace: `/repositorio/${candidato.id_candidate || candidato.id}`,
         }));
         setCarpetas(carpetasAdaptadas);
       } catch (error) {
-        console.error("Error obteniendo carpetas:", error);
+        console.error("Error obteniendo candidatos:", error);
       }
     };
-    fetchFolders();
+    fetchCandidatos();
   }, [session]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -114,23 +160,37 @@ export default function SeleccionPage() {
       const folderResponse = await crearFolder(payload, token)
       console.log("Respuesta folderService:", folderResponse)
 
-      const candidato = folderResponse.candidate || {};
-      const nuevoCandidato: Carpeta = {
-        id: candidato.id_candidate?.toString() || folderResponse.id_candidate?.toString() || "",
-        nombre: candidato.name || "",
-        cedula: candidato.identifier || "",
-        cargo: folderResponse.position?.name || "",
-        celular: candidato.phone || "",
-        email: candidato.email || "",
-        tipoDocumento: candidato.identifier_type || "",
-        tipoPersonal: candidato.candidate_status?.status || "",
-        fechaCreacion: folderResponse.creation_date ? new Date(folderResponse.creation_date).toLocaleDateString("es-ES") : "",
-        enlace: `localhost:3001/vistaCandidato`,
-      };
-
-      setCarpetas((prev) => [...prev, nuevoCandidato])
+      try {
+        const candidatos = await obtenerCandidatos(token);
+        let listaCandidatos = [];
+        if (Array.isArray(candidatos)) {
+          listaCandidatos = candidatos;
+        } else if (candidatos && Array.isArray(candidatos.data)) {
+          listaCandidatos = candidatos.data;
+        } else if (candidatos && Array.isArray(candidatos.results)) {
+          listaCandidatos = candidatos.results;
+        } else {
+          listaCandidatos = [];
+        }
+        const carpetasAdaptadas = listaCandidatos.map((candidato: any) => ({
+          id: candidato.id_candidate?.toString() || candidato.id?.toString() || "",
+          nombre: candidato.name || "",
+          cedula: candidato.identifier || "",
+          cargo: candidato.position?.name || "",
+          tipoDocumento: candidato.identifier_type || "",
+          tipoPersonal: candidato.profile?.name || "",
+          fechaCreacion: candidato.creation_date ? new Date(candidato.creation_date).toLocaleDateString("es-ES") : "",
+          celular: candidato.phone || "",
+          email: candidato.email || "",
+          estado: candidato.candidate_status?.status || "",
+          enlace: `/repositorio/${candidato.id_candidate || candidato.id}`,
+        }));
+        setCarpetas(carpetasAdaptadas);
+      } catch (error) {
+        console.error("Error refrescando candidatos:", error);
+      }
       setIsOpen(false)
-      setCurrentLink(nuevoCandidato.enlace)
+      setCurrentLink("localhost:3001/vistaCandidato")
       setIsLinkDialogOpen(true)
       setFormData({
         campo1: "",
@@ -141,7 +201,7 @@ export default function SeleccionPage() {
         celular: "",
         email: "",
       })
-      console.log("Candidato creado:", nuevoCandidato)
+      console.log("Candidato creado y lista actualizada")
     } catch (error) {
       console.error("Error creando candidato:", error)
       alert("Ocurrió un error al crear el candidato. Revisa la consola para más detalles.")
@@ -353,14 +413,8 @@ export default function SeleccionPage() {
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.celular}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.email}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.tipoPersonal}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
-                      <Button
-                        className="btn-gh"
-                        onClick={() => window.location.href = `/carrusel}`}
-                      >
-                        Ver Carrusel
-                      </Button>
+                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.estado}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900 flex gap-2">
                     </td>
                   </tr>
                 ))}
@@ -372,3 +426,4 @@ export default function SeleccionPage() {
     </div>
   )
 }
+// ...existing code after...
