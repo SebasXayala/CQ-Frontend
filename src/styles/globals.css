@@ -1,18 +1,15 @@
 .btn-gh-outline {
   background: #fff !important;
-  color: #25ABB9 !important;
-  border: 1.5px solid #25ABB9 !important;
+  color: #13737d !important;
+  border: 1.5px solid #1d8793 !important;
   font-weight: 500;
   transition: background 0.2s, color 0.2s, border 0.2s;
 }
 .btn-gh-outline:hover,
 .btn-gh-outline:focus {
   background: #e0f7fa !important;
-  color: #25ABB9 !important;
+  color: #1e8e9a !important;
   border-color: #1e8e9a !important;
-}
-.btn-gh-outline:active {
-  color: #25ABB9 !important;
 }
 .btn-gh {
   background-color: #25ABB9 !important;

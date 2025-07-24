@@ -1,4 +1,3 @@
-
 // ...existing code before...
 "use client"
 
@@ -15,6 +14,7 @@ import { obtenerCargos } from "@/services/positionService"
 import { obtenerPerfiles } from "@/services/profileService"
 import { obtenerFolders, crearFolder } from "@/services/folderService"
 import { obtenerCandidatos } from "@/services/candidateService"
+import { z } from "zod";
 
 interface Carpeta {
   id: string
@@ -30,13 +30,28 @@ interface Carpeta {
   enlace: string
 }
 
+const candidateSchema = z.object({
+  campo1: z.string().min(1, "El nombre es obligatorio"),
+  campo2: z.string().min(1, "El número de identificación es obligatorio"),
+  cargo: z.string().min(1, "El cargo es obligatorio"),
+  tipoDocumento: z.string().min(1, "El tipo de documento es obligatorio"),
+  tipoPersonal: z.string().min(1, "El perfil es obligatorio"),
+  celular: z.string()
+    .min(10, "El celular debe tener 10 dígitos")
+    .max(10, "El celular debe tener 10 dígitos")
+    .regex(/^\d{10}$/, "El celular debe ser numérico y tener 10 dígitos"),
+  email: z.string().email("El correo electrónico no es válido"),
+});
 
 export default function SeleccionPage() {
   const [isOpen, setIsOpen] = useState(false)
   const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false)
   const [carpetas, setCarpetas] = useState<Carpeta[]>([])
-  const [currentLink, setCurrentLink] = useState("")
+  const [currentLink, setCurrentLink] = useState<{ link: string; password?: string; alert?: string; note?: string } | "">("")
   const [copied, setCopied] = useState(false)
+  const [copiedPassword, setCopiedPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
   const linkInputRef = useRef<HTMLInputElement>(null)
   const { data: session } = useSession()
 
@@ -110,7 +125,7 @@ export default function SeleccionPage() {
           celular: candidato.phone || "",
           email: candidato.email || "",
           estado: candidato.candidate_status?.status || "",
-          enlace: `/repositorio/${candidato.id_candidate || candidato.id}`,
+          enlace: `/subida`,
         }));
         setCarpetas(carpetasAdaptadas);
       } catch (error) {
@@ -121,7 +136,20 @@ export default function SeleccionPage() {
   }, [session]);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
+    setErrorMsg(null);
+    setFormErrors({});
+    // Validar con Zod
+    const result = candidateSchema.safeParse(formData);
+    if (!result.success) {
+      const errors: { [key: string]: string } = {};
+      result.error.errors.forEach(err => {
+        if (err.path[0]) errors[err.path[0]] = err.message;
+      });
+      setFormErrors(errors);
+      return;
+    }
+
     const token = (session as { accessToken?: string })?.accessToken
 
     if (!token) {
@@ -160,6 +188,15 @@ export default function SeleccionPage() {
       const folderResponse = await crearFolder(payload, token)
       console.log("Respuesta folderService:", folderResponse)
 
+      let candidatePassword = "";
+      let candidateAlert = "";
+      let candidateNote = "";
+      if (folderResponse?.data?.candidateCredentials) {
+        candidatePassword = folderResponse.data.candidateCredentials.password || "";
+        candidateAlert = folderResponse.data.candidateCredentials.alert || "";
+        candidateNote = folderResponse.data.candidateCredentials.note || "";
+      }
+
       try {
         const candidatos = await obtenerCandidatos(token);
         let listaCandidatos = [];
@@ -183,14 +220,19 @@ export default function SeleccionPage() {
           celular: candidato.phone || "",
           email: candidato.email || "",
           estado: candidato.candidate_status?.status || "",
-          enlace: `/repositorio/${candidato.id_candidate || candidato.id}`,
+          enlace: `/subida`,
         }));
         setCarpetas(carpetasAdaptadas);
       } catch (error) {
         console.error("Error refrescando candidatos:", error);
       }
       setIsOpen(false)
-      setCurrentLink("localhost:3001/vistaCandidato")
+      setCurrentLink({
+        link: "localhost:3001/subida",
+        password: candidatePassword,
+        alert: candidateAlert,
+        note: candidateNote
+      });
       setIsLinkDialogOpen(true)
       setFormData({
         campo1: "",
@@ -202,9 +244,18 @@ export default function SeleccionPage() {
         email: "",
       })
       console.log("Candidato creado y lista actualizada")
-    } catch (error) {
-      console.error("Error creando candidato:", error)
-      alert("Ocurrió un error al crear el candidato. Revisa la consola para más detalles.")
+    } catch (error: any) {
+      let msg = "Ocurrió un error al crear el candidato.";
+      if (error instanceof Error) {
+        try {
+          const parsed = JSON.parse(error.message);
+          if (parsed && parsed.message) msg = parsed.message;
+        } catch {
+          msg = error.message;
+        }
+      }
+      setErrorMsg(msg);
+      alert(msg);
     }
   }
 
@@ -255,6 +306,7 @@ export default function SeleccionPage() {
                     placeholder="Ingrese el nombre"
                     required
                   />
+                  {formErrors.campo1 && <p className="text-xs text-red-600 mt-1">{formErrors.campo1}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -272,6 +324,7 @@ export default function SeleccionPage() {
                       <SelectItem value="Cédula de Extranjería">Cédula de Extranjería</SelectItem>
                     </SelectContent>
                   </Select>
+                  {formErrors.tipoDocumento && <p className="text-xs text-red-600 mt-1">{formErrors.tipoDocumento}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -283,6 +336,7 @@ export default function SeleccionPage() {
                     placeholder="Ingrese el número de identificación"
                     required
                   />
+                  {formErrors.campo2 && <p className="text-xs text-red-600 mt-1">{formErrors.campo2}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -294,6 +348,7 @@ export default function SeleccionPage() {
                     placeholder="Ingrese el número de celular"
                     required
                   />
+                  {formErrors.celular && <p className="text-xs text-red-600 mt-1">{formErrors.celular}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -306,6 +361,7 @@ export default function SeleccionPage() {
                     placeholder="Ingrese el email"
                     required
                   />
+                  {formErrors.email && <p className="text-xs text-red-600 mt-1">{formErrors.email}</p>}
                 </div>
 
                 <div className="space-y-3">
@@ -322,6 +378,7 @@ export default function SeleccionPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {formErrors.cargo && <p className="text-xs text-red-600 mt-1">{formErrors.cargo}</p>}
                 </div>
                 <div className="space-y-3">
                   <Label>Perfil</Label>
@@ -337,6 +394,7 @@ export default function SeleccionPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {formErrors.tipoPersonal && <p className="text-xs text-red-600 mt-1">{formErrors.tipoPersonal}</p>}
                 </div>
 
                 <div className="flex justify-end space-x-2 pt-4">
@@ -358,13 +416,18 @@ export default function SeleccionPage() {
               <DialogTitle>Enlace de la Carpeta</DialogTitle>
             </DialogHeader>
             <div className="mt-4">
+              {errorMsg && (
+                <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
+                  {errorMsg}
+                </div>
+              )}
               <p className="text-sm text-gray-600 mb-3">
                 La carpeta ha sido creada exitosamente. Puedes compartir el siguiente enlace:
               </p>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 mb-4">
                 <div className="relative flex-1">
                   <LinkIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input ref={linkInputRef} value={currentLink} readOnly className="pl-9 pr-10" />
+                  <Input ref={linkInputRef} value={typeof currentLink === "string" ? currentLink : currentLink.link} readOnly className="pl-9 pr-10" />
                 </div>
                 <Button onClick={copyToClipboard} variant="outline" className="flex items-center gap-1">
                   {copied ? (
@@ -380,6 +443,39 @@ export default function SeleccionPage() {
                   )}
                 </Button>
               </div>
+              {/* Mostrar credenciales si existen */}
+              {typeof currentLink !== "string" && currentLink.password && (
+                <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded">
+                  <p className="text-sm font-semibold text-yellow-800 mb-2">Credenciales para subir documentos:</p>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Input
+                      value={currentLink.password}
+                      readOnly
+                      className="font-mono bg-gray-100 px-2 py-1 rounded text-gray-800 w-auto"
+                      style={{ maxWidth: '180px' }}
+                    />
+                    <Button size="sm" variant="outline" onClick={() => {
+                      navigator.clipboard.writeText(currentLink.password || "");
+                      setCopiedPassword(true);
+                      setTimeout(() => setCopiedPassword(false), 2000);
+                    }} className="flex items-center gap-1">
+                      {copiedPassword ? (
+                        <>
+                          <Check className="h-4 w-4" />
+                          <span>Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-4 w-4" />
+                          <span>Copiar contraseña</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  {currentLink.alert && <p className="text-xs text-yellow-700 mb-1">{currentLink.alert}</p>}
+                  {currentLink.note && <p className="text-xs text-yellow-700 italic">{currentLink.note}</p>}
+                </div>
+              )}
             </div>
             <div className="flex justify-end mt-4">
               <Button onClick={() => setIsLinkDialogOpen(false)} className="btn-gh">
@@ -426,4 +522,3 @@ export default function SeleccionPage() {
     </div>
   )
 }
-// ...existing code after...

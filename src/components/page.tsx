@@ -37,7 +37,7 @@ export default function LoginPage() {
       return
     }
     if (responseLogin && !responseLogin.error) {
-      redirectIfStatus200(responseLogin.status, router, "/dashboard")
+      redirectIfStatus200(responseLogin.status, router, "/seleccion")
     }
   }
 
