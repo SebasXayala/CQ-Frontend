@@ -24,9 +24,18 @@ const crearFolder = async (data: FolderData, token: string) => {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    const errorBody = await res.text();
-    console.error("Error al crear folder. Status:", res.status, "Body:", errorBody);
-    throw new Error("Error creando folder");
+    let errorMsg = "Error creando folder";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -39,7 +48,18 @@ const obtenerFolders = async (token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error(`Error obteniendo folders: ${res.status} ${res.statusText}`);
+    let errorMsg = "Error obteniendo folders";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -56,9 +76,18 @@ const modificarFolder = async (id: number, data: Partial<FolderData>, token: str
     }
   );
   if (!res.ok) {
-    const errorBody = await res.text();
-    console.error("Error al modificar folder. Status:", res.status, "Body:", errorBody);
-    throw new Error("Error modificando folder");
+    let errorMsg = "Error modificando folder";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -76,10 +105,14 @@ const eliminarFolder = async (id: number, token: string) => {
     let errorMsg = "Error eliminando folder";
     try {
       const errorBody = await res.json();
-      errorMsg += ": " + (errorBody?.message || JSON.stringify(errorBody));
-    } catch {
-      // Si no es JSON, ignora
-    }
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
     throw new Error(errorMsg);
   }
   return res.json();

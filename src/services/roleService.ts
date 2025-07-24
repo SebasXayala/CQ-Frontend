@@ -13,11 +13,18 @@ const obtenerRoles = async (token: string) => {
     },
   });
   if (!res.ok) {
-    let errorJson = {};
+    let errorMsg = "Error obteniendo roles";
     try {
-      errorJson = await res.json();
-    } catch { }
-    throw errorJson;
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -32,11 +39,18 @@ const crearRol = async (data: RoleData, token: string) => {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    let errorJson = {};
+    let errorMsg = "Error creando rol";
     try {
-      errorJson = await res.json();
-    } catch { }
-    throw errorJson;
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -51,11 +65,18 @@ const modificarRol = async (id: number, data: RoleData, token: string) => {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    let errorJson = {};
+    let errorMsg = "Error modificando rol";
     try {
-      errorJson = await res.json();
-    } catch { }
-    throw errorJson;
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -68,11 +89,18 @@ const eliminarRol = async (id: number, token: string) => {
     },
   });
   if (!res.ok) {
-    let errorJson = {};
+    let errorMsg = "Error eliminando rol";
     try {
-      errorJson = await res.json();
-    } catch { }
-    throw errorJson;
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };

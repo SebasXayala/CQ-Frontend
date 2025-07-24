@@ -3,6 +3,7 @@
 
 interface RequiredDocumentData {
   name: string;
+  amount: number;
   description?: string;
 }
 
@@ -14,7 +15,20 @@ const obtenerRequiredDocuments = async (token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error("Error obteniendo documentos requeridos");
+    let errorMsg = "Error obteniendo documentos requeridos";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {
+      // Si no es JSON, ignora
+    }
+    throw new Error(errorMsg);
   }
   const data = await res.json();
   // Mapeo de campos para compatibilidad con frontend
@@ -22,6 +36,7 @@ const obtenerRequiredDocuments = async (token: string) => {
     return data.map((doc: any) => ({
       id_required_document: doc.id_required_documents,
       name: doc.name_required_documents,
+      amount: doc.amount,
       description: doc.description_required_documents ?? ""
     }));
   }
@@ -29,6 +44,7 @@ const obtenerRequiredDocuments = async (token: string) => {
     return data.data.map((doc: any) => ({
       id_required_document: doc.id_required_documents,
       name: doc.name_required_documents,
+      amount: doc.amount,
       description: doc.description_required_documents ?? ""
     }));
   }
@@ -39,6 +55,7 @@ const crearRequiredDocument = async (data: RequiredDocumentData, token: string) 
   // Mapear los datos al formato esperado por el backend
   const payload: any = {
     name_required_documents: data.name,
+    amount: data.amount,
   };
   if (data.description) payload.description_required_documents = data.description;
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/required_documents`, {
@@ -50,9 +67,20 @@ const crearRequiredDocument = async (data: RequiredDocumentData, token: string) 
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    const errorBody = await res.text();
-    console.error("Error al crear documento requerido. Status:", res.status, "Body:", errorBody);
-    throw new Error("Error creando documento requerido");
+    let errorMsg = "Error creando documento requerido";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {
+      // Si no es JSON, ignora
+    }
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -61,6 +89,7 @@ const modificarRequiredDocument = async (id: number, data: RequiredDocumentData,
   // Mapear los datos al formato esperado por el backend
   const payload: any = {
     name_required_documents: data.name,
+    amount: data.amount,
   };
   if (data.description) payload.description_required_documents = data.description;
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/required_documents/${id}`, {
@@ -72,7 +101,20 @@ const modificarRequiredDocument = async (id: number, data: RequiredDocumentData,
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    throw new Error("Error modificando documento requerido");
+    let errorMsg = "Error modificando documento requerido";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {
+      // Si no es JSON, ignora
+    }
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -88,7 +130,13 @@ const eliminarRequiredDocument = async (id: number, token: string) => {
     let errorMsg = "Error eliminando documento requerido";
     try {
       const errorBody = await res.json();
-      errorMsg += ": " + (errorBody?.message || JSON.stringify(errorBody));
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
     } catch {
       // Si no es JSON, ignora
     }

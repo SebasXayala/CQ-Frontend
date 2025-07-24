@@ -18,6 +18,20 @@ const crearCandidato = async (data: CandidateData, token: string) => {
     },
     body: JSON.stringify(data),
   });
+  if (!res.ok) {
+    let errorMsg = "Error creando candidato";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
+  }
   return res.json();
 };
 
@@ -30,7 +44,18 @@ const obtenerCandidatos = async (token: string) => {
   });
 
   if (!res.ok) {
-    throw new Error(`Error obteniendo candidatos: ${res.status} ${res.statusText}`);
+    let errorMsg = "Error obteniendo candidatos";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
 
   return res.json();
@@ -46,10 +71,19 @@ const actualizarCandidato = async (id: string, data: Partial<CandidateData>, tok
     },
     body: JSON.stringify(data),
   });
-   if (!res.ok) {
-    const errorBody = await res.text();
-    console.error("Error al modificar candidato. Status:", res.status, "Body:", errorBody);
-    throw new Error(errorBody || "Error modificando candidato");
+  if (!res.ok) {
+    let errorMsg = "Error modificando candidato";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -62,7 +96,18 @@ const eliminarCandidato = async (id: string, token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error(`Error eliminando candidato: ${res.status} ${res.statusText}`);
+    let errorMsg = "Error eliminando candidato";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };

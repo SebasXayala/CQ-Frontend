@@ -23,6 +23,7 @@ export default function PerfilesPage() {
   const [editPerfil, setEditPerfil] = useState<Perfil | null>(null);
   const [editPerfilName, setEditPerfilName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorDialogOpen, setErrorDialogOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<AdminMenuOption>("perfiles");
   const { data: session } = useSession();
   const token = (session as { accessToken?: string })?.accessToken;
@@ -76,20 +77,38 @@ export default function PerfilesPage() {
       setProfileDialogOpen(false);
       setEditPerfil(null);
       setEditPerfilName("");
-    } catch {
-      setErrorMsg("Error guardando perfil");
+    } catch (err: any) {
+      if (err?.message) {
+        if (Array.isArray(err.message)) {
+          setErrorMsg(err.message.join(". "));
+        } else {
+          setErrorMsg(err.message);
+        }
+      } else {
+        setErrorMsg("Error guardando perfil");
+      }
     }
   };
 
   const handleDeletePerfil = async (perfil: Perfil) => {
     if (!confirm("¿Seguro que deseas eliminar este perfil?")) return;
     setErrorMsg(null);
+    setErrorDialogOpen(false);
     try {
       if (!token) throw new Error("No hay token");
       await eliminarPerfil(perfil.id_profile, token);
       setPerfiles(perfiles => perfiles.filter(p => p.id_profile !== perfil.id_profile));
-    } catch {
-      setErrorMsg("No se puede eliminar el perfil porque está siendo usado en otros registros.");
+    } catch (err: any) {
+      let msg = "No se puede eliminar el perfil porque está siendo usado en otros registros.";
+      if (err?.message) {
+        if (Array.isArray(err.message)) {
+          msg = err.message.join(". ");
+        } else {
+          msg = err.message;
+        }
+      }
+      setErrorMsg(msg);
+      setErrorDialogOpen(true);
     }
   };
 
@@ -156,6 +175,20 @@ export default function PerfilesPage() {
                   </DialogContent>
                 </Dialog>
               </div>
+              {/* Popup de error al eliminar perfil */}
+              <Dialog open={errorDialogOpen} onOpenChange={setErrorDialogOpen}>
+                <DialogContent className="max-w-sm">
+                  <DialogHeader>
+                    <DialogTitle>Error al eliminar perfil</DialogTitle>
+                  </DialogHeader>
+                  <div className="mb-3 p-2 text-red-700">
+                    {errorMsg}
+                  </div>
+                  <div className="flex justify-end">
+                    <Button onClick={() => setErrorDialogOpen(false)} className="bg-[#25ABB9] text-white px-4 py-2 rounded">Aceptar</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
               <div className="flex justify-between items-center mb-4">
                 <input
                   type="text"

@@ -14,9 +14,20 @@ const crearPerfil = async (data: ProfileData, token: string) => {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    const errorBody = await res.text(); // intenta leer el body aunque sea texto plano
-    console.error("Error al crear perfil. Status:", res.status, "Body:", errorBody);
-    throw new Error("Error creando perfil");
+    let errorMsg = "Error creando perfil";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {
+      // Si no es JSON, ignora
+    }
+    throw new Error(errorMsg);
   }
   return res.json();
   
@@ -30,7 +41,20 @@ const obtenerPerfiles = async (token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error("Error obteniendo perfiles");
+    let errorMsg = "Error obteniendo perfiles";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {
+      // Si no es JSON, ignora
+    }
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -48,7 +72,20 @@ const modificarPerfil = async (id: number, data: ProfileData, token: string) => 
     }
   );
   if (!res.ok) {
-    throw new Error("Error modificando perfil");
+    let errorMsg = "Error modificando perfil";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {
+      // Si no es JSON, ignora
+    }
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -64,11 +101,16 @@ const eliminarPerfil = async (id: number, token: string) => {
     }
   );
   if (!res.ok) {
-    // Intenta mostrar el error real del backend para depuración
     let errorMsg = "Error eliminando perfil";
     try {
       const errorBody = await res.json();
-      errorMsg += ": " + (errorBody?.message || JSON.stringify(errorBody));
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
     } catch {
       // Si no es JSON, ignora
     }
