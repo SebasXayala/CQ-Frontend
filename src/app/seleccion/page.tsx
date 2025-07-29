@@ -511,6 +511,15 @@ export default function SeleccionPage() {
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.email}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.estado}</td>
                     <td className="px-6 py-4 text-sm text-gray-900 flex gap-2">
+                      <Button
+                        className="btn-gh"
+                        onClick={() => {
+                          // Redirigir al carrusel del candidato
+                          window.location.href = `/carrusel`;
+                        }}
+                      >
+                        Carrusel
+                      </Button>
                     </td>
                   </tr>
                 ))}

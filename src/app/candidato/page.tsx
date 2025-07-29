@@ -1,6 +1,7 @@
-"use client"
 
+"use client"
 import { useState } from "react";
+import Image from "next/image";
 
 import { useRouter } from "next/navigation";
 import { loginCandidate } from "@/services/candidateLoginService";
@@ -42,7 +43,15 @@ export default function SubidaPage() {
       {/* Left side: Formulario sobre fondo blanco */}
       <div className="w-[40%] flex items-center justify-center bg-white">
         <div className="w-full max-w-md p-8">
-          <img src="/assets/Logo_cq_azul_letras.jpg" alt="Café Quindío" className="mx-auto mb-10" style={{ maxWidth: 220 }} />
+          <Image
+            src="/assets/Logo_cq_azul_letras.jpg"
+            alt="Café Quindío"
+            className="mx-auto mb-10"
+            width={220}
+            height={110}
+            priority
+            style={{ maxWidth: 220 }}
+          />
           <form
             className="space-y-6"
             onSubmit={handleSubmit}

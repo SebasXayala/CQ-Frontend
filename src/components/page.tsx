@@ -58,6 +58,7 @@ export default function LoginPage() {
             className="login-logo"
             width={200}
             height={100}
+            priority
           />
           <LoginFormPresentation
             onSubmit={handleSubmit(onSubmit)}

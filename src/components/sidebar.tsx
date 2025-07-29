@@ -51,6 +51,7 @@ export default function Sidebar() {
           className="side-menu-logo"
           width={150}
           height={75}
+          priority
         />
         <nav className="side-menu-nav">
           <NavItem href="/dashboard" icon={<BarChart3 size={20} />} text="Dashboard" />

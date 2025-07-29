@@ -201,7 +201,7 @@ export default function CandidatosPage() {
           celular: candidato.phone || "",
           email: candidato.email || "",
           estado: candidato.candidate_status?.status || (candidato.candidate_status === 1 ? "Activo" : "Inactivo"),
-          enlace: `/repositorio/${candidato.id_candidate || candidato.id}`,
+          enlace: `/subida`,
         }));
         setCarpetas(carpetasAdaptadas);
       } catch {
