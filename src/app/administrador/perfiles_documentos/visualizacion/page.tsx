@@ -55,7 +55,7 @@ export default function VisualizacionPerfilesDocumentosPage() {
     const fetchProfileDocs = async () => {
       if (!token || !viewProfile) return;
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/list_document/profile/${viewProfile}`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/list_document/profileUser/${viewProfile}`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
