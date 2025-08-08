@@ -53,12 +53,11 @@ export default function LoginPage() {
       <div className="login-right">
         <div className="login-form-container">
           <Image
-            src="/assets/logo_cq_azul_letras.jpg"
+            src="/assets/Logo_cq_azul_letras.jpg"
             alt="Café Quindío Logo"
             className="login-logo"
             width={200}
             height={100}
-            priority
           />
           <LoginFormPresentation
             onSubmit={handleSubmit(onSubmit)}

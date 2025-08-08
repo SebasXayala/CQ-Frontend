@@ -46,7 +46,7 @@ export default function Sidebar() {
       </button>
       <div className="side-menu-content">
         <Image
-          src="/assets/logo_cq_azul_letras.jpg"
+          src="/assets/Logo_cq_azul_letras.jpg"
           alt="Café Quindío"
           className="side-menu-logo"
           width={150}
