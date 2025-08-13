@@ -37,7 +37,7 @@ export default function LoginPage() {
       return
     }
     if (responseLogin && !responseLogin.error) {
-      redirectIfStatus200(responseLogin.status, router, "/dashboard")
+      redirectIfStatus200(responseLogin.status, router, "/seleccion")
     }
   }
 
@@ -53,7 +53,7 @@ export default function LoginPage() {
       <div className="login-right">
         <div className="login-form-container">
           <Image
-            src="/assets/logo_cq_azul_letras.jpg"
+            src="/assets/Logo_cq_azul_letras.jpg"
             alt="Café Quindío Logo"
             className="login-logo"
             width={200}

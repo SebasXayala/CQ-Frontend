@@ -7,7 +7,7 @@ interface UserData {
 }
 
 const crearUsuario = async (data: UserData, token: string) => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/user/login`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/users`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -16,7 +16,18 @@ const crearUsuario = async (data: UserData, token: string) => {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    throw new Error("Error creando usuario");
+    let errorMsg = "Error creando usuario";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -29,7 +40,18 @@ const obtenerUsuarios = async (token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error("Error obteniendo usuarios");
+    let errorMsg = "Error obteniendo usuarios";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -44,7 +66,18 @@ const modificarUsuario = async (id: number, data: Partial<UserData>, token: stri
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    throw new Error("Error modificando usuario");
+    let errorMsg = "Error modificando usuario";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -57,7 +90,18 @@ const eliminarUsuario = async (id: number, token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error("Error eliminando usuario");
+    let errorMsg = "Error eliminando usuario";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };

@@ -12,7 +12,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       "inline-flex items-center justify-center rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
 
     const variants = {
-      default: "bg-gray-900 text-white hover:bg-gray-800 focus:ring-gray-500",
+      default: "bg-[#25ABB9] text-white hover:bg-[#1e8e9a] focus:ring-[#25ABB9]",
       outline: "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:ring-gray-500",
       ghost: "text-gray-700 hover:bg-gray-100 focus:ring-gray-500",
     }

@@ -1,3 +1,4 @@
+// ...existing code before...
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
@@ -11,7 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Plus, Copy, Check, LinkIcon } from "lucide-react"
 import { obtenerCargos } from "@/services/positionService"
 import { obtenerPerfiles } from "@/services/profileService"
-import { crearCandidato, obtenerCandidatos } from "@/services/candidateService"
+import { obtenerFolders, crearFolder } from "@/services/folderService"
+import { obtenerCandidatos } from "@/services/candidateService"
+import { z } from "zod";
 
 interface Carpeta {
   id: string
@@ -21,17 +24,34 @@ interface Carpeta {
   cargo: string
   tipoPersonal: string
   fechaCreacion: string
-  celular?: string
-  email?: string
+  celular: string
+  email: string
+  estado: string
   enlace: string
 }
+
+const candidateSchema = z.object({
+  campo1: z.string().min(1, "El nombre es obligatorio"),
+  campo2: z.string().min(1, "El número de identificación es obligatorio"),
+  cargo: z.string().min(1, "El cargo es obligatorio"),
+  tipoDocumento: z.string().min(1, "El tipo de documento es obligatorio"),
+  tipoPersonal: z.string().min(1, "El perfil es obligatorio"),
+  celular: z.string()
+    .min(10, "El celular debe tener 10 dígitos")
+    .max(10, "El celular debe tener 10 dígitos")
+    .regex(/^\d{10}$/, "El celular debe ser numérico y tener 10 dígitos"),
+  email: z.string().email("El correo electrónico no es válido"),
+});
 
 export default function SeleccionPage() {
   const [isOpen, setIsOpen] = useState(false)
   const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false)
   const [carpetas, setCarpetas] = useState<Carpeta[]>([])
-  const [currentLink, setCurrentLink] = useState("")
+  const [currentLink, setCurrentLink] = useState<{ link: string; password?: string; alert?: string; note?: string } | "">("")
   const [copied, setCopied] = useState(false)
+  const [copiedPassword, setCopiedPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
   const linkInputRef = useRef<HTMLInputElement>(null)
   const { data: session } = useSession()
 
@@ -44,53 +64,92 @@ export default function SeleccionPage() {
     celular: "",
     email: "",
   })
-
+  
   const [cargosDisponibles, setCargosDisponibles] = useState<{ id_position: string, name: string }[]>([])
   const [perfilesDisponibles, setPerfilesDisponibles] = useState<{ id_profile: string, name: string }[]>([])
 
+  // Cargar cargos disponibles
   useEffect(() => {
-    const fetchData = async () => {
-      const token = (session as { accessToken?: string })?.accessToken
+    const fetchCargos = async () => {
+      const token = (session as { accessToken?: string })?.accessToken;
       if (!token) return;
-
       try {
-        const cargos = await obtenerCargos(token)
-        const perfiles = await obtenerPerfiles(token)
-        const candidatos = await obtenerCandidatos(token)
-
-        setCargosDisponibles(cargos.map((cargo: { id_position: string, name: string }) => ({ id_position: cargo.id_position, name: cargo.name }))) // Asegúrate de incluir id_position
-        setPerfilesDisponibles(perfiles.map((perfil: { id_profile: string, name: string }) => ({ id_profile: perfil.id_profile, name: perfil.name }))) // Asegúrate de incluir id_profile
-
-        setCarpetas(
-          candidatos.map((candidato: {
-            id_candidate: string;
-            name: string;
-            identifier: string;
-            position: { name: string };
-            identifier_type: string;
-            candidate_status: { status: string };
-            selectionProcess: { start_date: string };
-            
-          }) => ({
-            id: candidato.id_candidate,
-            nombre: candidato.name,
-            cedula: candidato.identifier,
-            cargo: candidato.position.name,
-            tipoDocumento: candidato.identifier_type,
-            tipoPersonal: candidato.candidate_status.status,
-            fechaCreacion: new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES"),
-            enlace: `localhost:3001/vistaCandidato`,
-          }))
-        )
-      } catch (error) {
-        console.error("Error obteniendo datos:", error)
+        const cargos = await obtenerCargos(token);
+        setCargosDisponibles(Array.isArray(cargos) ? cargos : cargos.data || []);
+      } catch {
+        setCargosDisponibles([]);
       }
-    }
-    fetchData()
-  }, [session])
+    };
+    fetchCargos();
+  }, [session]);
+
+  // Cargar perfiles disponibles
+  useEffect(() => {
+    const fetchPerfiles = async () => {
+      const token = (session as { accessToken?: string })?.accessToken;
+      if (!token) return;
+      try {
+        const perfiles = await obtenerPerfiles(token);
+        setPerfilesDisponibles(Array.isArray(perfiles) ? perfiles : perfiles.data || []);
+      } catch {
+        setPerfilesDisponibles([]);
+      }
+    };
+    fetchPerfiles();
+  }, [session]);
+
+  useEffect(() => {
+    const fetchCandidatos = async () => {
+      const token = (session as { accessToken?: string })?.accessToken;
+      if (!token) return;
+      try {
+        const candidatos = await obtenerCandidatos(token);
+        let listaCandidatos = [];
+        if (Array.isArray(candidatos)) {
+          listaCandidatos = candidatos;
+        } else if (candidatos && Array.isArray(candidatos.data)) {
+          listaCandidatos = candidatos.data;
+        } else if (candidatos && Array.isArray(candidatos.results)) {
+          listaCandidatos = candidatos.results;
+        } else {
+          listaCandidatos = [];
+        }
+        const carpetasAdaptadas = listaCandidatos.map((candidato: any) => ({
+          id: candidato.id_candidate?.toString() || candidato.id?.toString() || "",
+          nombre: candidato.name || "",
+          cedula: candidato.identifier || "",
+          cargo: candidato.position?.name || "",
+          tipoDocumento: candidato.identifier_type || "",
+          tipoPersonal: candidato.profile?.name || "",
+          fechaCreacion: candidato.creation_date ? new Date(candidato.creation_date).toLocaleDateString("es-ES") : "",
+          celular: candidato.phone || "",
+          email: candidato.email || "",
+          estado: candidato.candidate_status?.status || "",
+          enlace: `/subida`,
+        }));
+        setCarpetas(carpetasAdaptadas);
+      } catch (error) {
+        console.error("Error obteniendo candidatos:", error);
+      }
+    };
+    fetchCandidatos();
+  }, [session]);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
+    setErrorMsg(null);
+    setFormErrors({});
+    // Validar con Zod
+    const result = candidateSchema.safeParse(formData);
+    if (!result.success) {
+      const errors: { [key: string]: string } = {};
+      result.error.errors.forEach(err => {
+        if (err.path[0]) errors[err.path[0]] = err.message;
+      });
+      setFormErrors(errors);
+      return;
+    }
+
     const token = (session as { accessToken?: string })?.accessToken
 
     if (!token) {
@@ -103,7 +162,6 @@ export default function SeleccionPage() {
       return
     }
 
-    // Encuentra el ID del cargo y perfil seleccionados
     const idPosition = cargosDisponibles.find((cargo) => cargo.name === formData.cargo)?.id_position
     const idProfile = perfilesDisponibles.find((perfil) => perfil.name === formData.tipoPersonal)?.id_profile
 
@@ -113,72 +171,68 @@ export default function SeleccionPage() {
     }
 
     const payload = {
-      name: formData.campo1,
-      identifier: formData.campo2,
-      identifier_type: formData.tipoDocumento,
-      phone: formData.celular,
-      email: formData.email,
-      position: idPosition,
-      profile: idProfile,
-      candidate_status: 1,
+      candidateData: {
+        name: formData.campo1,
+        identifier: formData.campo2,
+        identifier_type: formData.tipoDocumento,
+        email: formData.email,
+        phone: formData.celular,
+        profile: idProfile,
+        position: idPosition
+      }
     }
 
 
     try {
       console.log("Payload enviado al servidor:", payload)
+      const folderResponse = await crearFolder(payload, token)
+      console.log("Respuesta folderService:", folderResponse)
 
-      const candidato = await crearCandidato(payload, token)
+      let candidatePassword = "";
+      let candidateAlert = "";
+      let candidateNote = "";
+      if (folderResponse?.data?.candidateCredentials) {
+        candidatePassword = folderResponse.data.candidateCredentials.password || "";
+        candidateAlert = folderResponse.data.candidateCredentials.alert || "";
+        candidateNote = folderResponse.data.candidateCredentials.note || "";
+      }
 
-      console.log("Respuesta cruda del servidor:", candidato)
-
-      if (candidato && typeof candidato === "object") {
-        console.log("Claves de la respuesta:", Object.keys(candidato))
-        if (candidato.data) {
-          console.log("Claves de candidato.data:", Object.keys(candidato.data))
+      try {
+        const candidatos = await obtenerCandidatos(token);
+        let listaCandidatos = [];
+        if (Array.isArray(candidatos)) {
+          listaCandidatos = candidatos;
+        } else if (candidatos && Array.isArray(candidatos.data)) {
+          listaCandidatos = candidatos.data;
+        } else if (candidatos && Array.isArray(candidatos.results)) {
+          listaCandidatos = candidatos.results;
+        } else {
+          listaCandidatos = [];
         }
-        if (candidato.candidate) {
-          console.log("Claves de candidato.candidate:", Object.keys(candidato.candidate))
-        }
+        const carpetasAdaptadas = listaCandidatos.map((candidato: any) => ({
+          id: candidato.id_candidate?.toString() || candidato.id?.toString() || "",
+          nombre: candidato.name || "",
+          cedula: candidato.identifier || "",
+          cargo: candidato.position?.name || "",
+          tipoDocumento: candidato.identifier_type || "",
+          tipoPersonal: candidato.profile?.name || "",
+          fechaCreacion: candidato.creation_date ? new Date(candidato.creation_date).toLocaleDateString("es-ES") : "",
+          celular: candidato.phone || "",
+          email: candidato.email || "",
+          estado: candidato.candidate_status?.status || "",
+          enlace: `/subida`,
+        }));
+        setCarpetas(carpetasAdaptadas);
+      } catch (error) {
+        console.error("Error refrescando candidatos:", error);
       }
-
-      const id_candidate =
-        candidato?.id_candidate ??
-        candidato?.data?.id_candidate ??
-        candidato?.data?.candidate?.id_candidate ??
-        candidato?.candidate?.id_candidate
-
-      if (!id_candidate && id_candidate !== 0) {
-        console.error(candidato)
-        alert(
-          "Respuesta: " + JSON.stringify(candidato)
-        )
-        return
-      }
-
-      const nuevoCandidato: Carpeta = {
-        id: id_candidate.toString(),
-        nombre: candidato.name ?? candidato?.data?.name ?? candidato?.candidate?.name ?? "",
-        cedula: candidato.identifier ?? candidato?.data?.identifier ?? candidato?.candidate?.identifier ?? "",
-        cargo: candidato.position?.name ?? candidato?.data?.position?.name ?? candidato?.candidate?.position?.name ?? "",
-        celular: candidato.phone ?? candidato?.data?.phone ?? candidato?.candidate?.phone ?? "",
-        email: candidato.email ?? candidato?.data?.email ?? candidato?.candidate?.email ?? "",
-        tipoDocumento: candidato.identifier_type ?? candidato?.data?.identifier_type ?? candidato?.candidate?.identifier_type ?? "",
-        tipoPersonal: candidato.candidate_status?.status ?? candidato?.data?.candidate_status?.status ?? candidato?.candidate?.candidate_status?.status ?? "",
-        fechaCreacion:
-          candidato.selectionProcess?.start_date
-            ? new Date(candidato.selectionProcess.start_date).toLocaleDateString("es-ES")
-            : candidato?.data?.selectionProcess?.start_date
-              ? new Date(candidato.data.selectionProcess.start_date).toLocaleDateString("es-ES")
-              : candidato?.candidate?.selectionProcess?.start_date
-                ? new Date(candidato.candidate.selectionProcess.start_date).toLocaleDateString("es-ES")
-                : "",
-        
-        enlace: `localhost:3001/vistaCandidato/${id_candidate}`,
-      }
-
-      setCarpetas((prev) => [...prev, nuevoCandidato])
       setIsOpen(false)
-      setCurrentLink(nuevoCandidato.enlace)
+      setCurrentLink({
+        link: "localhost:3001/subida",
+        password: candidatePassword,
+        alert: candidateAlert,
+        note: candidateNote
+      });
       setIsLinkDialogOpen(true)
       setFormData({
         campo1: "",
@@ -189,10 +243,19 @@ export default function SeleccionPage() {
         celular: "",
         email: "",
       })
-      console.log("Candidato creado:", nuevoCandidato)
-    } catch (error) {
-      console.error("Error creando candidato:", error)
-      alert("Ocurrió un error al crear el candidato. Revisa la consola para más detalles.")
+      console.log("Candidato creado y lista actualizada")
+    } catch (error: any) {
+      let msg = "Ocurrió un error al crear el candidato.";
+      if (error instanceof Error) {
+        try {
+          const parsed = JSON.parse(error.message);
+          if (parsed && parsed.message) msg = parsed.message;
+        } catch {
+          msg = error.message;
+        }
+      }
+      setErrorMsg(msg);
+      alert(msg);
     }
   }
 
@@ -202,8 +265,6 @@ export default function SeleccionPage() {
       [field]: value,
     }))
   }
-
-
 
   const copyToClipboard = () => {
     if (linkInputRef.current) {
@@ -226,7 +287,7 @@ export default function SeleccionPage() {
 
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-teal-600 hover:bg-teal-700 text-white">
+              <Button className="btn-gh">
                 <Plus className="w-4 h-4 mr-2" />
                 Crear Candidato
               </Button>
@@ -245,6 +306,7 @@ export default function SeleccionPage() {
                     placeholder="Ingrese el nombre"
                     required
                   />
+                  {formErrors.campo1 && <p className="text-xs text-red-600 mt-1">{formErrors.campo1}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -262,6 +324,7 @@ export default function SeleccionPage() {
                       <SelectItem value="Cédula de Extranjería">Cédula de Extranjería</SelectItem>
                     </SelectContent>
                   </Select>
+                  {formErrors.tipoDocumento && <p className="text-xs text-red-600 mt-1">{formErrors.tipoDocumento}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -273,6 +336,7 @@ export default function SeleccionPage() {
                     placeholder="Ingrese el número de identificación"
                     required
                   />
+                  {formErrors.campo2 && <p className="text-xs text-red-600 mt-1">{formErrors.campo2}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -284,6 +348,7 @@ export default function SeleccionPage() {
                     placeholder="Ingrese el número de celular"
                     required
                   />
+                  {formErrors.celular && <p className="text-xs text-red-600 mt-1">{formErrors.celular}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -296,6 +361,7 @@ export default function SeleccionPage() {
                     placeholder="Ingrese el email"
                     required
                   />
+                  {formErrors.email && <p className="text-xs text-red-600 mt-1">{formErrors.email}</p>}
                 </div>
 
                 <div className="space-y-3">
@@ -312,6 +378,7 @@ export default function SeleccionPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {formErrors.cargo && <p className="text-xs text-red-600 mt-1">{formErrors.cargo}</p>}
                 </div>
                 <div className="space-y-3">
                   <Label>Perfil</Label>
@@ -327,13 +394,14 @@ export default function SeleccionPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {formErrors.tipoPersonal && <p className="text-xs text-red-600 mt-1">{formErrors.tipoPersonal}</p>}
                 </div>
 
                 <div className="flex justify-end space-x-2 pt-4">
                   <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
                     Cancelar
                   </Button>
-                  <Button type="submit" className="bg-teal-600 hover:bg-teal-700">
+                  <Button type="submit" className="btn-gh">
                     Crear Candidato
                   </Button>
                 </div>
@@ -348,13 +416,18 @@ export default function SeleccionPage() {
               <DialogTitle>Enlace de la Carpeta</DialogTitle>
             </DialogHeader>
             <div className="mt-4">
+              {errorMsg && (
+                <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
+                  {errorMsg}
+                </div>
+              )}
               <p className="text-sm text-gray-600 mb-3">
                 La carpeta ha sido creada exitosamente. Puedes compartir el siguiente enlace:
               </p>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 mb-4">
                 <div className="relative flex-1">
                   <LinkIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input ref={linkInputRef} value={currentLink} readOnly className="pl-9 pr-10" />
+                  <Input ref={linkInputRef} value={typeof currentLink === "string" ? currentLink : currentLink.link} readOnly className="pl-9 pr-10" />
                 </div>
                 <Button onClick={copyToClipboard} variant="outline" className="flex items-center gap-1">
                   {copied ? (
@@ -370,20 +443,53 @@ export default function SeleccionPage() {
                   )}
                 </Button>
               </div>
+              {/* Mostrar credenciales si existen */}
+              {typeof currentLink !== "string" && currentLink.password && (
+                <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded">
+                  <p className="text-sm font-semibold text-yellow-800 mb-2">Credenciales para subir documentos:</p>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Input
+                      value={currentLink.password}
+                      readOnly
+                      className="font-mono bg-gray-100 px-2 py-1 rounded text-gray-800 w-auto"
+                      style={{ maxWidth: '180px' }}
+                    />
+                    <Button size="sm" variant="outline" onClick={() => {
+                      navigator.clipboard.writeText(currentLink.password || "");
+                      setCopiedPassword(true);
+                      setTimeout(() => setCopiedPassword(false), 2000);
+                    }} className="flex items-center gap-1">
+                      {copiedPassword ? (
+                        <>
+                          <Check className="h-4 w-4" />
+                          <span>Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-4 w-4" />
+                          <span>Copiar contraseña</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  {currentLink.alert && <p className="text-xs text-yellow-700 mb-1">{currentLink.alert}</p>}
+                  {currentLink.note && <p className="text-xs text-yellow-700 italic">{currentLink.note}</p>}
+                </div>
+              )}
             </div>
             <div className="flex justify-end mt-4">
-              <Button onClick={() => setIsLinkDialogOpen(false)} className="bg-teal-600 hover:bg-teal-700">
+              <Button onClick={() => setIsLinkDialogOpen(false)} className="btn-gh">
                 Cerrar
               </Button>
             </div>
           </DialogContent>
         </Dialog>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
+        <div className="bg-white p-6 rounded-lg shadow-sm border" style={{ maxHeight: "700px" }}>
           <p className="text-gray-600 mb-6">Gestión de selección de candidatos.</p>
 
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="min-w-full">
+          <div className="overflow-x-auto rounded-lg border" style={{ maxHeight: "560px" }}>
+            <table className="min-w-full" style={{ maxHeight: "560px" }}>
               <thead className="bg-gray-100">
                 <tr>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cédula</th>
@@ -396,20 +502,23 @@ export default function SeleccionPage() {
                 </tr>
               </thead>
               <tbody>
-                {carpetas.map((carpeta, idx) => (
+                {carpetas.map((carpeta: Carpeta, idx: number) => (
                   <tr key={carpeta.id} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.celular}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.email}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.tipoPersonal}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
+                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.estado}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900 flex gap-2">
                       <Button
-                        className="bg-teal-600 hover:bg-teal-700 text-white"
-                        onClick={() => window.location.href = `/carrusel}`}
+                        className="btn-gh"
+                        onClick={() => {
+                          // Redirigir al carrusel del candidato
+                          window.location.href = `/carrusel`;
+                        }}
                       >
-                        Ver Carrusel
+                        Carrusel
                       </Button>
                     </td>
                   </tr>

@@ -46,17 +46,18 @@ export default function Sidebar() {
       </button>
       <div className="side-menu-content">
         <Image
-          src="/assets/logo_cq_azul_letras.jpg"
+          src="/assets/Logo_cq_azul_letras.jpg"
           alt="Café Quindío"
           className="side-menu-logo"
           width={150}
           height={75}
+          priority
         />
         <nav className="side-menu-nav">
           <NavItem href="/dashboard" icon={<BarChart3 size={20} />} text="Dashboard" />
           <NavItem href="/seleccion" icon={<Users size={20} />} text="Selección de Candidatos" />
           <NavItem href="/repositorio" icon={<Folder size={20} />} text="Repositorio" />
-          <NavItem href="/usuarios" icon={<Settings size={20} />} text="Gestión de Usuarios" />
+          <NavItem href="/administrador/usuario" icon={<Settings size={20} />} text="Administración" />
         </nav>
         <div className="side-menu-bottom">
           <Link href="/" className="side-menu-link side-menu-logout">

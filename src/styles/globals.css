@@ -1,3 +1,44 @@
+.btn-gh-outline {
+  background: #fff !important;
+  color: #13737d !important;
+  border: 1.5px solid #1d8793 !important;
+  font-weight: 500;
+  transition: background 0.2s, color 0.2s, border 0.2s;
+}
+.btn-gh-outline:hover,
+.btn-gh-outline:focus {
+  background: #e0f7fa !important;
+  color: #1e8e9a !important;
+  border-color: #1e8e9a !important;
+}
+.btn-gh {
+  background-color: #25ABB9 !important;
+  color: #fff !important;
+  border: none !important;
+  font-weight: 500;
+  transition: background 0.2s, filter 0.2s;
+}
+.btn-gh:hover,
+.btn-gh:focus {
+  background-color: #1e8e9a !important;
+  color: #fff !important;
+  filter: brightness(0.97);
+}
+.btn-carpeta {
+  background-color: #25ABB9 !important;
+  border: none !important;
+  color: #fff !important;
+  transition: filter 0.2s;
+}
+.btn-carpeta:hover,
+.btn-carpeta:focus {
+  filter: brightness(0.9);
+}
+
+.carpeta-icon-bg {
+  background-color: #25ABB9 !important;
+  border-radius: 9999px;
+}
 .login-container, 
 .login-container * {
   box-sizing: border-box;
@@ -17,7 +58,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-image: url('/assets/fondo_1_3.jpg');
+  background-image: url('/assets/fondo1_5.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;

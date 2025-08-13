@@ -13,6 +13,20 @@ const crearCargo = async (data: PositionData, token: string) => {
     },
     body: JSON.stringify(data),
   });
+  if (!res.ok) {
+    let errorMsg = "Error creando cargo";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
+  }
   return res.json();
 };
 
@@ -24,7 +38,18 @@ const obtenerCargos = async (token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error("Error obteniendo cargos");
+    let errorMsg = "Error obteniendo cargos";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -39,7 +64,18 @@ const modificarCargo = async (id: number, data: PositionData, token: string) => 
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    throw new Error("Error modificando cargo");
+    let errorMsg = "Error modificando cargo";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };
@@ -52,7 +88,18 @@ const eliminarCargo = async (id: number, token: string) => {
     },
   });
   if (!res.ok) {
-    throw new Error("Error eliminando cargo");
+    let errorMsg = "Error eliminando cargo";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
   }
   return res.json();
 };

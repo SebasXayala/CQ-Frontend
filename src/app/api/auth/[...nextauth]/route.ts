@@ -18,7 +18,7 @@ const handler = NextAuth({
         console.log("Credentials received:", credentials);
 
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/login`,
+          `${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/user/login`,
           {
             method: "POST",
             body: JSON.stringify({
