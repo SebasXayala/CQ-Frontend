@@ -228,7 +228,7 @@ export default function SeleccionPage() {
       }
       setIsOpen(false)
       setCurrentLink({
-        link: "localhost:3001/subida",
+        link: "https://main.d1l70wxl8e697w.amplifyapp.com/candidate",
         password: candidatePassword,
         alert: candidateAlert,
         note: candidateNote
