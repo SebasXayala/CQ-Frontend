@@ -17,27 +17,37 @@ const handler = NextAuth({
 
         console.log("Credentials received:", credentials);
 
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/user/login`,
-          {
-            method: "POST",
-            body: JSON.stringify({
-              email: credentials?.email,
-              password: credentials?.password
-            }),
-            headers: { "Content-Type": "application/json" },
-          }
-        );
-        const user = await res.json();
+        try {
+          const res = await fetch(
+            `${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/user/login`,
+            {
+              method: "POST",
+              body: JSON.stringify({
+                email: credentials?.email,
+                password: credentials?.password
+              }),
+              headers: { "Content-Type": "application/json" },
+            }
+          );
 
-        if (user.error) throw user;
-        if (user.access_token && user.user) {
-          return { ...user.user, token: user.access_token };
+          if (!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`);
+          }
+
+          const user = await res.json();
+
+          if (user.error) throw new Error(user.error);
+          if (user.access_token && user.user) {
+            return { ...user.user, token: user.access_token };
+          }
+          if (user.access_token) {
+            return { ...user, token: user.access_token };
+          }
+          return user;
+        } catch (error) {
+          console.error("Authorization error:", error);
+          throw new Error("Invalid credentials");
         }
-        if (user.access_token) {
-          return { ...user, token: user.access_token };
-        }
-        return user;
       },
     }),
   ],
@@ -52,9 +62,17 @@ const handler = NextAuth({
       (session as { accessToken?: string }).accessToken = token.accessToken as string;
       console.log("Session callback:", session);
       return session;
-
     },
   },
+  pages: {
+    signIn: '/',
+    error: '/auth/error',
+  },
+  session: {
+    strategy: "jwt",
+    maxAge: 24 * 60 * 60, // 24 hours
+  },
+  debug: process.env.NODE_ENV === "development",
   secret: process.env.NEXTAUTH_SECRET,
 });
 
