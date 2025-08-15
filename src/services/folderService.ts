@@ -118,4 +118,83 @@ const eliminarFolder = async (id: number, token: string) => {
   return res.json();
 };
 
-export { crearFolder, obtenerFolders, modificarFolder, eliminarFolder };
+const obtenerDocumentosPorFolder = async (folderId: string, token: string) => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/document/folder/${folderId}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    let errorMsg = "Error obteniendo documentos de la carpeta";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
+  }
+  const data = await res.json();
+  console.log("Respuesta del servicio:", data);
+  return data;
+};
+
+const downloadDocument = async (documentId: string, token: string): Promise<{ url: string; filename: string }> => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/document/download/${documentId}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  
+  if (!res.ok) {
+    let errorMsg = "Error al obtener el enlace de descarga";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
+  }
+  
+  return res.json();
+};
+
+const downloadDocumentSecure = async (documentId: string, token: string): Promise<Blob> => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/document/download-file/${documentId}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  
+  if (!res.ok) {
+    let errorMsg = "Error al descargar el archivo";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch {}
+    throw new Error(errorMsg);
+  }
+  
+  return res.blob();
+};
+
+export { crearFolder, obtenerFolders, modificarFolder, eliminarFolder, obtenerDocumentosPorFolder, downloadDocument, downloadDocumentSecure };

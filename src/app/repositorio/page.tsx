@@ -1,5 +1,6 @@
 "use client"
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 const CARPETAS_POR_PAGINA = 8;
 import Sidebar from "@/components/sidebar";
@@ -22,6 +23,7 @@ interface Carpeta {
 
 export default function RepositorioPage() {
   const { data: session } = useSession();
+  const router = useRouter();
   const [carpetas, setCarpetas] = useState<Carpeta[]>([]);
   const [carpetasFiltradas, setCarpetasFiltradas] = useState<Carpeta[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,7 +123,7 @@ export default function RepositorioPage() {
                   <div
                     key={carpeta.id}
                     className="flex flex-col items-center bg-gray-50 border border-gray-200 rounded-lg p-6 shadow hover:shadow-md transition-shadow cursor-pointer group"
-                    onClick={() => window.location.href = carpeta.enlace}
+                    onClick={() => router.push(carpeta.enlace)}
                   >
                     <div className="w-16 h-16 carpeta-icon-bg flex items-center justify-center mb-4">
                       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="#fff" className="w-8 h-8">
