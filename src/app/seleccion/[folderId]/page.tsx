@@ -13,6 +13,11 @@ interface Document {
   id_folder: number;
   document_url: string;
   modification_date: string;
+  status?: {
+    id: number;
+    name: string;
+    description: string;
+  };
 }
 
 export default function Carrusel() {
@@ -72,7 +77,7 @@ export default function Carrusel() {
             ) : (
               <div className="w-full flex flex-row gap-0 items-start">
                 {/* Documento principal */}
-                <div className="flex-1 flex items-center justify-center bg-white p-4">
+                <div className="flex-1 flex flex-col items-center justify-center bg-white p-4">
                   <div className="w-full h-[600px] flex items-center justify-center border rounded bg-gray-100 shadow">
                     {getFileType(documents[current].document_name) === "image" ? (
                       <img
@@ -121,6 +126,19 @@ export default function Carrusel() {
                         <span className="truncate text-left">{doc.document_name}</span>
                       </button>
                     ))}
+                  </div>
+                  {/* Estado del documento seleccionado en la barra lateral */}
+                  <div className="w-full flex justify-center mt-2">
+                    <div className="w-full flex flex-col items-center">
+                      <span className="px-4 py-2 rounded bg-blue-100 text-blue-800 font-semibold">
+                        Estado: {documents[current]?.status?.name ? documents[current].status.name : "Sin estado"}
+                      </span>
+                      {documents[current]?.status?.description && (
+                        <span className="mt-1 text-xs text-gray-600 text-center">
+                          {documents[current].status.description}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {/* Paginación simple */}
                   <div className="flex gap-2 mt-4">
