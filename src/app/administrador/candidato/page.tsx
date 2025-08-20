@@ -63,6 +63,8 @@ export default function CandidatosPage() {
     celular: "",
     email: "",
   });
+  const [errorDialogOpen, setErrorDialogOpen] = useState(false);
+
   const handleDeleteCarpeta = async (carpeta: Carpeta) => {
     if (!confirm("¿Seguro que deseas eliminar este candidato?")) return;
     setErrorMsg(null);
@@ -70,8 +72,13 @@ export default function CandidatosPage() {
       if (!token) throw new Error("No hay token");
       await eliminarCandidato(carpeta.id, token);
       setCarpetas(carpetas => carpetas.filter(c => c.id !== carpeta.id));
-    } catch {
-      setErrorMsg("No se puede eliminar el candidato.");
+    } catch (error) {
+      let msg = "Error al eliminar candidato";
+      if (typeof error === "object" && error !== null && "message" in error) {
+        msg = (error as any).message;
+      }
+      setErrorMsg(msg);
+      setErrorDialogOpen(true);
     }
   };
 
@@ -339,14 +346,14 @@ export default function CandidatosPage() {
                             size="sm"
                             onClick={() => openEditCarpetaDialog(carpeta)}
                           >
-                            <Pencil className="w-4 h-4" /> 
+                            <Pencil className="w-4 h-4" />
                           </Button>
                           <Button
                             className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-1 px-3 py-2 text-sm"
                             size="sm"
                             onClick={() => handleDeleteCarpeta(carpeta)}
                           >
-                            <Trash2 className="w-4 h-4" /> 
+                            <Trash2 className="w-4 h-4" />
                           </Button>
                         </td>
                         {/* Dialogo de edición */}
@@ -464,6 +471,20 @@ export default function CandidatosPage() {
             </div>
           </div>
         </div>
+        {/* Dialogo de error */}
+        <Dialog open={errorDialogOpen} onOpenChange={setErrorDialogOpen}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle>Error al eliminar candidato</DialogTitle>
+            </DialogHeader>
+            <div className="mb-3 p-2 text-red-700">
+              {errorMsg}
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={() => setErrorDialogOpen(false)} className="bg-[#25ABB9] text-white px-4 py-2 rounded">Aceptar</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );

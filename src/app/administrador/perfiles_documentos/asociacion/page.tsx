@@ -59,7 +59,7 @@ export default function AsociacionPerfilesDocumentosPage() {
     const fetchProfileDocs = async () => {
       if (!token || !editProfile) return;
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/list_document/profile/${editProfile}`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/list_document/profileUser/${editProfile}`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -69,7 +69,7 @@ export default function AsociacionPerfilesDocumentosPage() {
         if (!res.ok) throw new Error("Error obteniendo documentos asociados");
         const docs = await res.json();
         const docIds = Array.isArray(docs)
-          ? docs.map((d: any) => d.id_required_document || d.id_required_documents)
+          ? docs.map((d: any) => d.id_required_document ?? d.id_required_documents ?? d.id)
           : [];
         setEditDocuments(docIds);
       } catch {
@@ -118,7 +118,7 @@ export default function AsociacionPerfilesDocumentosPage() {
           if (errorBody?.message) {
             msg = Array.isArray(errorBody.message) ? errorBody.message.join(". ") : errorBody.message;
           }
-        } catch {}
+        } catch { }
         throw new Error(msg);
       }
       setSuccessMsg("¡Asociación guardada correctamente!");

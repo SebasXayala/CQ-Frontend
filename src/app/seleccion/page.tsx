@@ -31,8 +31,8 @@ interface Carpeta {
 }
 
 const candidateSchema = z.object({
-  campo1: z.string().min(1, "El nombre es obligatorio"),
-  campo2: z.string().min(1, "El número de identificación es obligatorio"),
+  campo1: z.string().min(5, "El nombre debe tener mínimo 5 caracteres").max(50, "El nombre debe tener máximo 50 caracteres"),
+  campo2: z.string().min(1, "El número de identificación es obligatorio").max(50, "El número de identificación debe tener máximo 50 caracteres"),
   cargo: z.string().min(1, "El cargo es obligatorio"),
   tipoDocumento: z.string().min(1, "El tipo de documento es obligatorio"),
   tipoPersonal: z.string().min(1, "El perfil es obligatorio"),
@@ -40,7 +40,7 @@ const candidateSchema = z.object({
     .min(10, "El celular debe tener 10 dígitos")
     .max(10, "El celular debe tener 10 dígitos")
     .regex(/^\d{10}$/, "El celular debe ser numérico y tener 10 dígitos"),
-  email: z.string().email("El correo electrónico no es válido"),
+  email: z.string().email("El correo electrónico no es válido").max(50, "El correo electrónico debe tener máximo 100 caracteres"),
 });
 
 export default function SeleccionPage() {
@@ -64,7 +64,7 @@ export default function SeleccionPage() {
     celular: "",
     email: "",
   })
-  
+
   const [cargosDisponibles, setCargosDisponibles] = useState<{ id_position: string, name: string }[]>([])
   const [perfilesDisponibles, setPerfilesDisponibles] = useState<{ id_profile: string, name: string }[]>([])
 
@@ -514,8 +514,7 @@ export default function SeleccionPage() {
                       <Button
                         className="btn-gh"
                         onClick={() => {
-                          // Redirigir al carrusel del candidato
-                          window.location.href = `/carrusel`;
+                          window.location.href = `/seleccion/${carpeta.id}`;
                         }}
                       >
                         Carrusel
