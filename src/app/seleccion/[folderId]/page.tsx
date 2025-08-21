@@ -3,8 +3,14 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Sidebar from "@/components/sidebar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Check, RefreshCw, LogOut } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 import { useSession } from "next-auth/react";
-import { obtenerDocumentosPorFolder } from "@/services/folderService";
+import { obtenerDocumentosPorFolder, obtenerFolderPorId } from "@/services/folderService";
+import { aceptarDocumento } from "@/services/documentActionsService";
+import { refrendarDocumento } from "@/services/documentActionsService";
+import { finalizarRevision } from "@/services/documentActionsService";
 
 interface Document {
   id_document: number;
@@ -21,13 +27,26 @@ interface Document {
 }
 
 export default function Carrusel() {
+  const [refrendarLoading, setRefrendarLoading] = useState(false);
+  const [refrendarError, setRefrendarError] = useState<string | null>(null);
+  const [refrendarSuccess, setRefrendarSuccess] = useState(false);
+  const [refrendarStatus, setRefrendarStatus] = useState("");
+  const [refrendarDesc, setRefrendarDesc] = useState("");
+  const [showRefrendarModal, setShowRefrendarModal] = useState(false);
   const { data: session } = useSession();
   const params = useParams();
   const folderId = params.folderId as string;
 
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [idCandidate, setIdCandidate] = useState<number | null>(null);
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [finalizarLoading, setFinalizarLoading] = useState(false);
+  const [finalizarError, setFinalizarError] = useState<string | null>(null);
+  const [finalizarSuccess, setFinalizarSuccess] = useState(false);
+  const [aceptarLoading, setAceptarLoading] = useState(false);
+  const [aceptarError, setAceptarError] = useState<string | null>(null);
+  const [aceptarSuccess, setAceptarSuccess] = useState(false);
 
   useEffect(() => {
     const fetchDocumentos = async () => {
@@ -35,6 +54,13 @@ export default function Carrusel() {
       if (!token || !folderId) return;
       try {
         const docs = await obtenerDocumentosPorFolder(folderId, token);
+        console.log('obtenerDocumentosPorFolder response:', docs);
+        // Extraer id_candidate si existe en docs.folder_info
+        if (docs && docs.folder_info && typeof docs.folder_info.id_candidate === 'number') {
+          setIdCandidate(docs.folder_info.id_candidate);
+        } else {
+          setIdCandidate(null);
+        }
         if (Array.isArray(docs)) {
           setDocuments(docs);
         } else if (docs && docs.data && Array.isArray(docs.data)) {
@@ -44,8 +70,10 @@ export default function Carrusel() {
         } else {
           setDocuments([]);
         }
-      } catch {
+      } catch (err) {
+        console.error('obtenerDocumentosPorFolder error:', err);
         setDocuments([]);
+        setIdCandidate(null);
       } finally {
         setLoading(false);
       }
@@ -61,6 +89,62 @@ export default function Carrusel() {
     if (["jpg", "jpeg", "png", "gif", "bmp", "webp"].includes(ext || "")) return "image";
     if (["pdf"].includes(ext || "")) return "pdf";
     return "other";
+  };
+
+  // ...existing code...
+  const handleAceptar = async () => {
+    setAceptarLoading(true);
+    setAceptarError(null);
+    setAceptarSuccess(false);
+    const token = (session as { accessToken?: string })?.accessToken;
+    const doc = documents[current];
+    if (!token || !doc?.id_document) {
+      setAceptarError("No se encontró el token o el documento");
+      setAceptarLoading(false);
+      return;
+    }
+    try {
+      const res = await aceptarDocumento({ id_document: doc.id_document, token });
+      setAceptarSuccess(true);
+      // Refrescar documentos para actualizar el estado
+      const docs = await obtenerDocumentosPorFolder(folderId, token);
+      if (Array.isArray(docs)) {
+        setDocuments(docs);
+      } else if (docs && docs.data && Array.isArray(docs.data)) {
+        setDocuments(docs.data);
+      } else if (docs && docs.documents && Array.isArray(docs.documents)) {
+        setDocuments(docs.documents);
+      }
+    } catch (err: any) {
+      setAceptarError(err.message || "Error al aceptar documento");
+    } finally {
+      setAceptarLoading(false);
+    }
+  };
+  const handleFinalizar = async () => {
+    setFinalizarLoading(true);
+    setFinalizarError(null);
+    setFinalizarSuccess(false);
+    const token = (session as { accessToken?: string })?.accessToken;
+    if (!token || typeof token !== "string") {
+      setFinalizarError("No se encontró el token de autenticación");
+      setFinalizarLoading(false);
+      return;
+    }
+    if (!idCandidate) {
+      setFinalizarError("No se encontró el id del candidato en la carpeta");
+      setFinalizarLoading(false);
+      return;
+    }
+    try {
+      const res = await finalizarRevision(idCandidate.toString(), token);
+      console.log('finalizarRevision response:', res);
+      setFinalizarSuccess(true);
+    } catch (err: any) {
+      setFinalizarError(err.message || "Error al finalizar revisión");
+    } finally {
+      setFinalizarLoading(false);
+    }
   };
 
   return (
@@ -113,7 +197,12 @@ export default function Carrusel() {
                     {documents.map((doc, idx) => (
                       <button
                         key={doc.id_document}
-                        onClick={() => setCurrent(idx)}
+                        onClick={() => {
+                          // Siempre usar el id_folder para navegación o acciones de carpeta
+                          setCurrent(idx);
+                          // Si necesitas navegar o actualizar el folderId, usa doc.id_folder
+                          // Ejemplo: setFolderId(doc.id_folder) si tienes ese estado
+                        }}
                         className={`flex items-center gap-2 px-2 py-2 rounded hover:bg-gray-200 transition-colors w-full ${current === idx ? 'bg-[#e6f7fa] font-bold' : ''}`}
                       >
                         {getFileType(doc.document_name) === "image" ? (
@@ -148,9 +237,124 @@ export default function Carrusel() {
                   </div>
                   {/* Botones de acción */}
                   <div className="flex flex-col gap-2 mt-6 w-full">
-                    <button className="w-full py-2 rounded bg-green-500 text-white font-semibold hover:bg-green-600">Aceptar</button>
-                    <button className="w-full py-2 rounded bg-yellow-500 text-white font-semibold hover:bg-yellow-600">Refrendar</button>
-                    <button className="w-full py-2 rounded bg-red-500 text-white font-semibold hover:bg-red-600">Salir</button>
+                    <button
+                      className="flex items-center justify-center gap-2 w-full py-2 rounded bg-[#25ABB9] text-white font-semibold hover:bg-[#1e8e9b] transition"
+                      onClick={handleAceptar}
+                      disabled={aceptarLoading}
+                      style={{ marginTop: 0 }}
+                    >
+                      <Check size={20} />
+                      {aceptarLoading ? "Aceptando..." : "Aceptar"}
+                    </button>
+                    {aceptarError && (
+                      <span className="text-red-600 text-xs mt-2">{aceptarError}</span>
+                    )}
+                    {aceptarSuccess && (
+                      <span className="text-green-600 text-xs mt-2">¡Documento aceptado correctamente!</span>
+                    )}
+                    <Dialog open={showRefrendarModal} onOpenChange={setShowRefrendarModal}>
+                      <DialogTrigger asChild>
+                        <button className="flex items-center justify-center gap-2 w-full py-2 rounded bg-[#FFB300] text-white font-semibold hover:bg-[#FFA000] transition">
+                          <RefreshCw size={20} />
+                          Refrendar
+                        </button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                          <DialogTitle>Crear Nuevo Estado</DialogTitle>
+                        </DialogHeader>
+                        <form className="space-y-4 mt-4">
+                          <div className="space-y-2">
+                            <input
+                              type="text"
+                              className="border rounded px-3 py-2 w-full bg-gray-100 text-gray-700"
+                              placeholder="Nombre del estado"
+                              value="Refrendado"
+                              disabled
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <textarea
+                              className="border rounded px-3 py-2 w-full"
+                              placeholder="Descripción"
+                              value={refrendarDesc}
+                              onChange={e => setRefrendarDesc(e.target.value)}
+                              rows={3}
+                              required
+                            />
+                          </div>
+                          <div className="flex justify-end gap-2 pt-2">
+                            <button
+                              className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300"
+                              onClick={() => setShowRefrendarModal(false)}
+                              type="button"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] font-semibold"
+                              type="button"
+                              onClick={async () => {
+                                setRefrendarLoading(true);
+                                setRefrendarError(null);
+                                setRefrendarSuccess(false);
+                                const token = (session as { accessToken?: string })?.accessToken;
+                                const doc = documents[current];
+                                if (!token || !doc?.id_document) {
+                                  setRefrendarError("No se encontró el token o el documento");
+                                  setRefrendarLoading(false);
+                                  return;
+                                }
+                                try {
+                                  await refrendarDocumento({ id_document: doc.id_document, descripcion: refrendarDesc, token });
+                                  setRefrendarSuccess(true);
+                                  // Refrescar documentos para actualizar el estado
+                                  const docs = await obtenerDocumentosPorFolder(folderId, token);
+                                  if (Array.isArray(docs)) {
+                                    setDocuments(docs);
+                                  } else if (docs && docs.data && Array.isArray(docs.data)) {
+                                    setDocuments(docs.data);
+                                  } else if (docs && docs.documents && Array.isArray(docs.documents)) {
+                                    setDocuments(docs.documents);
+                                  }
+                                  setShowRefrendarModal(false);
+                                  setRefrendarStatus("");
+                                  setRefrendarDesc("");
+                                } catch (err: any) {
+                                  setRefrendarError(err.message || "Error al refrendar documento");
+                                } finally {
+                                  setRefrendarLoading(false);
+                                }
+                              }}
+                              disabled={refrendarLoading || !refrendarDesc.trim()}
+                            >
+                              {refrendarLoading ? "Refrendando..." : "Guardar"}
+                            </button>
+                          </div>
+                          {refrendarError && (
+                            <div className="text-red-600 text-xs mt-2">{refrendarError}</div>
+                          )}
+                          {refrendarSuccess && (
+                            <div className="text-green-600 text-xs mt-2">¡Documento refrendado correctamente!</div>
+                          )}
+                        </form>
+                      </DialogContent>
+                    </Dialog>
+                    <button
+                      className="flex items-center justify-center gap-2 w-full py-2 rounded bg-[#43A047] text-white font-semibold hover:bg-[#388E3C] transition"
+                      onClick={handleFinalizar}
+                      disabled={finalizarLoading}
+                    >
+                      <CheckCircle size={20} />
+                      {finalizarLoading ? "Finalizando..." : "Finalizar"}
+                    </button>
+                    {finalizarError && (
+                      <span className="text-red-600 text-xs mt-2">{finalizarError}</span>
+                    )}
+                    {finalizarSuccess && (
+                      <span className="text-green-600 text-xs mt-2">¡Revisión finalizada correctamente!</span>
+                    )}
                   </div>
                 </div>
               </div>

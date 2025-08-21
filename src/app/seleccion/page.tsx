@@ -99,10 +99,28 @@ export default function SeleccionPage() {
   }, [session]);
 
   useEffect(() => {
-    const fetchCandidatos = async () => {
+    const fetchData = async () => {
       const token = (session as { accessToken?: string })?.accessToken;
       if (!token) return;
       try {
+        // Obtener carpetas y mapear id_candidate -> id_folder
+        const folders = await obtenerFolders(token);
+        let folderMap: Record<string, string> = {};
+        let listaFolders = [];
+        if (Array.isArray(folders)) {
+          listaFolders = folders;
+        } else if (folders && Array.isArray(folders.data)) {
+          listaFolders = folders.data;
+        } else {
+          listaFolders = [];
+        }
+        listaFolders.forEach((folder: any) => {
+          if (folder.id_candidate && folder.id_folder) {
+            folderMap[folder.id_candidate] = folder.id_folder;
+          }
+        });
+
+        // Obtener candidatos y relacionar con id_folder
         const candidatos = await obtenerCandidatos(token);
         let listaCandidatos = [];
         if (Array.isArray(candidatos)) {
@@ -115,7 +133,7 @@ export default function SeleccionPage() {
           listaCandidatos = [];
         }
         const carpetasAdaptadas = listaCandidatos.map((candidato: any) => ({
-          id: candidato.id_candidate?.toString() || candidato.id?.toString() || "",
+          id: folderMap[candidato.id_candidate]?.toString() || "", // id_folder relacionado
           nombre: candidato.name || "",
           cedula: candidato.identifier || "",
           cargo: candidato.position?.name || "",
@@ -129,10 +147,10 @@ export default function SeleccionPage() {
         }));
         setCarpetas(carpetasAdaptadas);
       } catch (error) {
-        console.error("Error obteniendo candidatos:", error);
+        console.error("Error obteniendo candidatos o carpetas:", error);
       }
     };
-    fetchCandidatos();
+    fetchData();
   }, [session]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -503,7 +521,7 @@ export default function SeleccionPage() {
               </thead>
               <tbody>
                 {carpetas.map((carpeta: Carpeta, idx: number) => (
-                  <tr key={carpeta.id} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                  <tr key={carpeta.id || carpeta.cedula} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>

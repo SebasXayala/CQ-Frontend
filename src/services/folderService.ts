@@ -34,7 +34,7 @@ const crearFolder = async (data: FolderData, token: string) => {
           errorMsg = errorBody.message;
         }
       }
-    } catch {}
+    } catch { }
     throw new Error(errorMsg);
   }
   return res.json();
@@ -58,7 +58,7 @@ const obtenerFolders = async (token: string) => {
           errorMsg = errorBody.message;
         }
       }
-    } catch {}
+    } catch { }
     throw new Error(errorMsg);
   }
   return res.json();
@@ -86,7 +86,7 @@ const modificarFolder = async (id: number, data: Partial<FolderData>, token: str
           errorMsg = errorBody.message;
         }
       }
-    } catch {}
+    } catch { }
     throw new Error(errorMsg);
   }
   return res.json();
@@ -112,7 +112,7 @@ const eliminarFolder = async (id: number, token: string) => {
           errorMsg = errorBody.message;
         }
       }
-    } catch {}
+    } catch { }
     throw new Error(errorMsg);
   }
   return res.json();
@@ -137,7 +137,7 @@ const obtenerDocumentosPorFolder = async (folderId: string, token: string) => {
           errorMsg = errorBody.message;
         }
       }
-    } catch {}
+    } catch { }
     throw new Error(errorMsg);
   }
   const data = await res.json();
@@ -152,7 +152,7 @@ const downloadDocument = async (documentId: string, token: string): Promise<{ ur
       Authorization: `Bearer ${token}`,
     },
   });
-  
+
   if (!res.ok) {
     let errorMsg = "Error al obtener el enlace de descarga";
     try {
@@ -164,10 +164,10 @@ const downloadDocument = async (documentId: string, token: string): Promise<{ ur
           errorMsg = errorBody.message;
         }
       }
-    } catch {}
+    } catch { }
     throw new Error(errorMsg);
   }
-  
+
   return res.json();
 };
 
@@ -178,7 +178,7 @@ const downloadDocumentSecure = async (documentId: string, token: string): Promis
       Authorization: `Bearer ${token}`,
     },
   });
-  
+
   if (!res.ok) {
     let errorMsg = "Error al descargar el archivo";
     try {
@@ -190,11 +190,35 @@ const downloadDocumentSecure = async (documentId: string, token: string): Promis
           errorMsg = errorBody.message;
         }
       }
-    } catch {}
+    } catch { }
     throw new Error(errorMsg);
   }
-  
+
   return res.blob();
 };
 
-export { crearFolder, obtenerFolders, modificarFolder, eliminarFolder, obtenerDocumentosPorFolder, downloadDocument, downloadDocumentSecure };
+const obtenerFolderPorId = async (id: string, token: string) => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/folder/${id}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    let errorMsg = "Error obteniendo el folder";
+    try {
+      const errorBody = await res.json();
+      if (errorBody?.message) {
+        if (Array.isArray(errorBody.message)) {
+          errorMsg = errorBody.message.join(". ");
+        } else {
+          errorMsg = errorBody.message;
+        }
+      }
+    } catch { }
+    throw new Error(errorMsg);
+  }
+  return res.json();
+};
+
+export { crearFolder, obtenerFolders, modificarFolder, eliminarFolder, obtenerDocumentosPorFolder, downloadDocument, downloadDocumentSecure, obtenerFolderPorId };
