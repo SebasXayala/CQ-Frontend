@@ -36,22 +36,25 @@ export default function DocumentosPage() {
   const params = useParams();
   const router = useRouter();
   const folderId = params.folderId as string;
-  
+
   const [documentos, setDocumentos] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
 
   useEffect(() => {
+    // Validar folderId antes de hacer la petición
+    if (!folderId || isNaN(Number(folderId))) {
+      setLoading(false);
+      setDocumentos([]);
+      // Opcional: puedes redirigir o mostrar un mensaje de error aquí
+      return;
+    }
     const fetchDocumentos = async () => {
       const token = (session as { accessToken?: string })?.accessToken;
-      if (!token || !folderId) return;
-      
+      if (!token) return;
       try {
         const docs = await obtenerDocumentosPorFolder(folderId, token);
-        console.log("Respuesta de la API:", docs);
-        
-        // Verificar si la respuesta es un array o si está dentro de alguna propiedad
         if (Array.isArray(docs)) {
           setDocumentos(docs);
         } else if (docs && docs.data && Array.isArray(docs.data)) {
@@ -69,13 +72,12 @@ export default function DocumentosPage() {
         setLoading(false);
       }
     };
-    
     fetchDocumentos();
   }, [session, folderId]);
 
   const getFileIcon = (fileName: string) => {
     const extension = fileName.split('.').pop()?.toLowerCase();
-    
+
     switch (extension) {
       case 'pdf':
         return (
@@ -158,8 +160,8 @@ export default function DocumentosPage() {
       <Sidebar />
       <main className="flex-1 p-6 overflow-auto">
         <div className="mb-6 flex items-center gap-4">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={() => router.back()}
             className="flex items-center gap-2"
           >
@@ -170,7 +172,7 @@ export default function DocumentosPage() {
           </Button>
           <h1 className="text-2xl font-bold text-gray-900">Documentos de la Carpeta</h1>
         </div>
-        
+
         <div className="bg-white p-6 rounded-lg shadow-sm border min-h-[400px]">
           {loading ? (
             <div className="text-gray-500">Cargando documentos...</div>
@@ -181,7 +183,7 @@ export default function DocumentosPage() {
               <div className="mb-4 text-sm text-gray-600">
                 {documentos.length} documento{documentos.length !== 1 ? 's' : ''} encontrado{documentos.length !== 1 ? 's' : ''}
               </div>
-              
+
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                 {documentos.map((documento) => (
                   <div
@@ -193,17 +195,17 @@ export default function DocumentosPage() {
                     <div className="w-16 h-16 bg-[#25ABB9] rounded-lg flex items-center justify-center mb-3 group-hover:bg-[#1e8a95] transition-colors">
                       {getFileIcon(documento.document_name)}
                     </div>
-                    
+
                     {/* Nombre del documento */}
                     <div className="text-sm font-semibold text-gray-800 mb-2 text-center line-clamp-2 min-h-[2.5rem]">
                       {documento.document_name || 'Documento sin nombre'}
                     </div>
-                    
+
                     {/* Fecha de modificación */}
                     <div className="text-xs text-gray-500 mb-2">
                       {formatDate(documento.modification_date)}
                     </div>
-                    
+
                     {/* Estado del documento */}
                     <div className={`text-xs px-2 py-1 rounded-full ${getStatusColor(documento.documentStatus?.status || 'Sin estado')}`}>
                       {documento.documentStatus?.status || 'Sin estado'}

@@ -37,7 +37,7 @@ export default function UploadPage() {
           try {
             const profile = JSON.parse(profileStr);
             id_profile = profile.id_profile || profile.id;
-          } catch {}
+          } catch { }
         }
         if (!token) throw new Error("No hay token de sesión");
         const data = await getDocumentsByProfile(String(id_profile), token);
@@ -57,7 +57,7 @@ export default function UploadPage() {
             });
           }
         });
-        setDocuments(expandedDocs); 
+        setDocuments(expandedDocs);
       } catch {
         setError("No se pudieron cargar los documentos requeridos");
       } finally {
@@ -108,8 +108,8 @@ export default function UploadPage() {
                 <div className="text-xs mb-2 text-center min-h-[18px]" style={{ color: '#374151', fontFamily: 'inherit' }}>
                   {fileName ? `Archivo: ${fileName}` : "Ningún archivo seleccionado"}
                 </div>
-                <input 
-                  id={`file-input-${doc._uniqueId}`} 
+                <input
+                  id={`file-input-${doc._uniqueId}`}
                   type="file"
                   className="hidden"
                   onChange={e => handleFileChange(idx, e.target.files?.[0] || null)}

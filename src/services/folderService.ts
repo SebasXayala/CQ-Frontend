@@ -14,6 +14,11 @@ interface FolderData {
   candidateData: CandidateData;
 }
 
+export interface DownloadResponse {
+  downloadUrl: string;
+  filename: string;
+}
+
 const crearFolder = async (data: FolderData, token: string) => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/folder`, {
     method: "POST",
@@ -145,34 +150,41 @@ const obtenerDocumentosPorFolder = async (folderId: string, token: string) => {
   return data;
 };
 
-const downloadDocument = async (documentId: string, token: string): Promise<{ url: string; filename: string }> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/document/download/${documentId}`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+const downloadDocument = async (
+  documentId: string,
+  token: string
+): Promise<DownloadResponse> => {
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_BACKEND_URL}/document/${documentId}/download`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
 
   if (!res.ok) {
     let errorMsg = "Error al obtener el enlace de descarga";
     try {
       const errorBody = await res.json();
       if (errorBody?.message) {
-        if (Array.isArray(errorBody.message)) {
-          errorMsg = errorBody.message.join(". ");
-        } else {
-          errorMsg = errorBody.message;
-        }
+        errorMsg = Array.isArray(errorBody.message)
+          ? errorBody.message.join(". ")
+          : errorBody.message;
       }
-    } catch { }
+    } catch {
+      // en caso de que no devuelva JSON válido
+    }
     throw new Error(errorMsg);
   }
 
-  return res.json();
+  // 👇 aquí ya garantizamos el tipado
+  const data: DownloadResponse = await res.json();
+  return data;
 };
-
 const downloadDocumentSecure = async (documentId: string, token: string): Promise<Blob> => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/document/download-file/${documentId}`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/document/${documentId}/download`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,

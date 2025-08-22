@@ -32,7 +32,7 @@ interface Carpeta {
 
 const candidateSchema = z.object({
   campo1: z.string().min(5, "El nombre debe tener mínimo 5 caracteres").max(50, "El nombre debe tener máximo 50 caracteres"),
-  campo2: z.string().min(1, "El número de identificación es obligatorio").max(50, "El número de identificación debe tener máximo 50 caracteres"),
+  campo2: z.string().min(1, "El número de identificación es obligatorio").max(10, "El número de identificación debe tener máximo 10 caracteres"),
   cargo: z.string().min(1, "El cargo es obligatorio"),
   tipoDocumento: z.string().min(1, "El tipo de documento es obligatorio"),
   tipoPersonal: z.string().min(1, "El perfil es obligatorio"),
@@ -273,7 +273,6 @@ export default function SeleccionPage() {
         }
       }
       setErrorMsg(msg);
-      alert(msg);
     }
   }
 
@@ -313,6 +312,11 @@ export default function SeleccionPage() {
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
                 <DialogTitle>Crear Nueva Carpeta</DialogTitle>
+                {errorMsg && (
+                  <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
+                    {errorMsg}
+                  </div>
+                )}
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                 <div className="space-y-2">
@@ -510,7 +514,7 @@ export default function SeleccionPage() {
             <table className="min-w-full" style={{ maxHeight: "560px" }}>
               <thead className="bg-gray-100">
                 <tr>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cédula</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Documento</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Celular</th>
