@@ -95,10 +95,12 @@ const eliminarCandidato = async (id: string, token: string) => {
       Authorization: `Bearer ${token}`,
     },
   });
+  
   if (!res.ok) {
     let errorMsg = "Error eliminando candidato";
     try {
       const errorBody = await res.json();
+      
       if (errorBody?.message) {
         if (Array.isArray(errorBody.message)) {
           errorMsg = errorBody.message.join(". ");
@@ -106,10 +108,35 @@ const eliminarCandidato = async (id: string, token: string) => {
           errorMsg = errorBody.message;
         }
       }
-    } catch {}
-    throw new Error(errorMsg);
+    } catch (parseError) {
+      // Error parseando respuesta
+    }
+    
+    throw new Error(`ELIMINAR_CANDIDATO: ${errorMsg}`);
   }
+  
   return res.json();
 };
 
-export { crearCandidato, obtenerCandidatos, actualizarCandidato, eliminarCandidato };
+const verificarCandidatoExistente = async (identifier: string, token: string): Promise<boolean> => {
+  try {
+    const candidatos = await obtenerCandidatos(token);
+    let listaCandidatos = [];
+    
+    if (Array.isArray(candidatos)) {
+      listaCandidatos = candidatos;
+    } else if (candidatos && Array.isArray(candidatos.data)) {
+      listaCandidatos = candidatos.data;
+    } else if (candidatos && Array.isArray(candidatos.results)) {
+      listaCandidatos = candidatos.results;
+    }
+    
+    return listaCandidatos.some((candidato: any) => 
+      candidato.identifier === identifier || candidato.cedula === identifier
+    );
+  } catch (error) {
+    return false; // En caso de error, permitir continuar
+  }
+};
+
+export { crearCandidato, obtenerCandidatos, actualizarCandidato, eliminarCandidato, verificarCandidatoExistente };

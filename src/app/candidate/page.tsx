@@ -23,13 +23,11 @@ export default function SubidaPage() {
     setIsLoading(true);
     try {
       const data = await loginCandidate(email, password);
-      // Guardar el perfil y el token en localStorage
-      if (data.candidate && data.candidate.profile) {
-        localStorage.setItem("candidate_profile", JSON.stringify(data.candidate.profile));
-      }
-      if (data.access_token) {
-        localStorage.setItem("candidate_token", data.access_token);
-      }
+      
+      // Guardar TODA la información del candidato completa
+      localStorage.setItem("candidate_data", JSON.stringify(data.candidate));
+      localStorage.setItem("candidate_token", data.access_token);
+      
       router.push("/subida");
     } catch (err: any) {
       setError(err.message || "Error de autenticación");

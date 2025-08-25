@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from "@/components/ui/button";
 import Sidebar from "@/components/sidebar";
 import AdminSideMenu, { AdminMenuOption } from "@/components/AdminSideMenu";
-import { obtenerCandidatos, actualizarCandidato, eliminarCandidato } from "@/services/candidateService";
+import { obtenerCandidatos, actualizarCandidato, eliminarCandidato, verificarCandidatoExistente } from "@/services/candidateService";
 import { crearFolder } from "@/services/folderService";
 import { Pencil, Trash2 } from "lucide-react";
 import { obtenerCargos } from "@/services/positionService";
@@ -66,17 +66,34 @@ export default function CandidatosPage() {
   const [errorDialogOpen, setErrorDialogOpen] = useState(false);
 
   const handleDeleteCarpeta = async (carpeta: Carpeta) => {
-    if (!confirm("¿Seguro que deseas eliminar este candidato?")) return;
+    console.log(`[handleDeleteCarpeta] FUNCIÓN LLAMADA - Candidato:`, carpeta);
+    
+    if (!confirm("¿Seguro que deseas eliminar este candidato?")) {
+      console.log(`[handleDeleteCarpeta] Usuario canceló la eliminación`);
+      return;
+    }
+    
     setErrorMsg(null);
+    console.log(`[handleDeleteCarpeta] Iniciando eliminación del candidato ID: ${carpeta.id}`);
+    
     try {
       if (!token) throw new Error("No hay token");
       await eliminarCandidato(carpeta.id, token);
       setCarpetas(carpetas => carpetas.filter(c => c.id !== carpeta.id));
+      console.log(`[handleDeleteCarpeta] Candidato ${carpeta.id} eliminado exitosamente`);
     } catch (error) {
       let msg = "Error al eliminar candidato";
+      console.error(`[handleDeleteCarpeta] Error eliminando candidato ${carpeta.id}:`, error);
+      
       if (typeof error === "object" && error !== null && "message" in error) {
         msg = (error as any).message;
+        
+        if (msg.includes("ELIMINAR_CANDIDATO:")) {
+          msg = msg.replace("ELIMINAR_CANDIDATO: ", "");
+        }
       }
+      
+      console.error(`[handleDeleteCarpeta] Error final mostrado al usuario:`, msg);
       setErrorMsg(msg);
       setErrorDialogOpen(true);
     }
@@ -238,14 +255,29 @@ export default function CandidatosPage() {
 
   const handleSaveCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log(`[handleSaveCandidate] INICIANDO CREACIÓN DE CANDIDATO`);
     setErrorMsg(null);
     if (!formData.campo1.trim() || !formData.campo2.trim() || !formData.cargo || !formData.tipoPersonal) return;
+    
     try {
       if (!token) throw new Error("No hay token");
+      
+      console.log(`[handleSaveCandidate] Verificando si candidato existe: ${formData.campo2}`);
+      // Verificar si el candidato ya existe antes de intentar crear
+      const candidatoExiste = await verificarCandidatoExistente(formData.campo2, token);
+      if (candidatoExiste) {
+        console.log(`[handleSaveCandidate] Candidato ya existe, mostrando error`);
+        setErrorMsg("Error: Ya existe un candidato con esta identificación. No se puede crear duplicados.");
+        setErrorDialogOpen(true);
+        return;
+      }
+      
+      console.log(`[handleSaveCandidate] Candidato no existe, procediendo con creación`);
       const idPosition = positions.find((cargo) => cargo.name === formData.cargo)?.id_position;
       const idProfile = profiles.find((perfil) => perfil.name === formData.tipoPersonal)?.id_profile;
       if (!idPosition || !idProfile) {
         setErrorMsg("Error: No se pudo encontrar el ID del cargo o perfil seleccionado.");
+        setErrorDialogOpen(true);
         return;
       }
       const payload = {
@@ -259,6 +291,8 @@ export default function CandidatosPage() {
           position: idPosition
         }
       };
+      
+      console.log("[handleSaveCandidate] Creando folder con payload:", payload);
       await crearFolder(payload, token);
       // Refrescar lista
       const candidatos = await obtenerCandidatos(token);
@@ -298,15 +332,33 @@ export default function CandidatosPage() {
       });
     } catch (err: any) {
       let msg = "Error guardando candidato";
+      console.error("[handleSaveCandidate] Error completo:", err);
+      
       if (err instanceof Error) {
-        try {
-          const parsed = JSON.parse(err.message);
-          if (parsed && parsed.message) msg = parsed.message;
-        } catch {
-          msg = err.message;
+        // Si el error viene del servicio, usar el mensaje directamente
+        msg = err.message;
+        
+        // Identificar de qué servicio viene el error
+        if (msg.includes("CREAR_FOLDER:")) {
+          msg = msg.replace("CREAR_FOLDER: ", "Error al crear carpeta: ");
+        } else if (msg.includes("ELIMINAR_CANDIDATO:")) {
+          msg = msg.replace("ELIMINAR_CANDIDATO: ", "Error al eliminar candidato: ");
+          console.error("[handleSaveCandidate] ERROR EXTRAÑO: ¿Por qué se está llamando eliminar durante la creación?");
+        }
+        
+        // Mensajes más específicos para errores comunes
+        if (msg.includes("está asociado a una o más carpetas")) {
+          msg = "Error: Este candidato ya existe y tiene carpetas asociadas. No se puede crear nuevamente.";
+        } else if (msg.includes("duplicate") || msg.includes("duplicado")) {
+          msg = "Error: Ya existe un candidato con esta identificación.";
+        } else if (msg.includes("validation") || msg.includes("validación")) {
+          msg = "Error: Los datos ingresados no son válidos. Revise la información.";
         }
       }
+      
+      console.error("[handleSaveCandidate] Error final mostrado al usuario:", msg);
       setErrorMsg(msg);
+      setErrorDialogOpen(true);
     }
   };
 

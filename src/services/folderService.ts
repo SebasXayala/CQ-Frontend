@@ -20,6 +20,8 @@ export interface DownloadResponse {
 }
 
 const crearFolder = async (data: FolderData, token: string) => {
+  console.log(`[crearFolder] Iniciando creación de carpeta:`, data);
+  
   const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/folder`, {
     method: "POST",
     headers: {
@@ -28,10 +30,13 @@ const crearFolder = async (data: FolderData, token: string) => {
     },
     body: JSON.stringify(data),
   });
+  
   if (!res.ok) {
     let errorMsg = "Error creando folder";
     try {
       const errorBody = await res.json();
+      console.error("[crearFolder] Error del backend al crear folder:", errorBody);
+      
       if (errorBody?.message) {
         if (Array.isArray(errorBody.message)) {
           errorMsg = errorBody.message.join(". ");
@@ -39,9 +44,24 @@ const crearFolder = async (data: FolderData, token: string) => {
           errorMsg = errorBody.message;
         }
       }
-    } catch { }
-    throw new Error(errorMsg);
+      
+      // Mensajes más específicos para errores comunes
+      if (errorMsg.includes("está asociado a una o más carpetas")) {
+        errorMsg = "No se puede crear la carpeta: El candidato ya existe y tiene carpetas asociadas.";
+      } else if (errorMsg.includes("duplicate") || errorMsg.includes("duplicado")) {
+        errorMsg = "No se puede crear la carpeta: Ya existe un candidato con esta identificación.";
+      }
+      
+    } catch (parseError) {
+      console.error("[crearFolder] Error parsing response:", parseError);
+      errorMsg = `Error del servidor (${res.status}): ${res.statusText}`;
+    }
+    
+    console.error(`[crearFolder] Lanzando error: ${errorMsg}`);
+    throw new Error(`CREAR_FOLDER: ${errorMsg}`);
   }
+  
+  console.log(`[crearFolder] Carpeta creada exitosamente`);
   return res.json();
 };
 
