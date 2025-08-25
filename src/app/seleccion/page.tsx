@@ -105,7 +105,7 @@ export default function SeleccionPage() {
       try {
         // Obtener carpetas y mapear id_candidate -> id_folder
         const folders = await obtenerFolders(token);
-        let folderMap: Record<string, string> = {};
+        const folderMap: Record<string, string> = {};
         let listaFolders = [];
         if (Array.isArray(folders)) {
           listaFolders = folders;

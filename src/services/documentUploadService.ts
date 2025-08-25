@@ -30,9 +30,7 @@ const validateFile = (file: File): void => {
 };
 
 const getApiUrl = (): string => {
-  const url = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://k22ynemwt1.execute-api.us-east-2.amazonaws.com/api/v1';
-  // Eliminar barra diagonal al final si existe
-  return url.endsWith('/') ? url.slice(0, -1) : url;
+  return process.env.NEXT_PUBLIC_BACKEND_URL || 'https://k22ynemwt1.execute-api.us-east-2.amazonaws.com/api/v1/';
 };
 
 const mapBackendError = (status: number, responseText: string): string => {
@@ -60,7 +58,7 @@ const uploadDocument = async (file: File, id_folder: number): Promise<any> => {
     formData.append('id_folder', id_folder.toString());
 
     console.log('FormData entries:');
-    for (let pair of formData.entries()) {
+    for (const pair of formData.entries()) {
       console.log(pair[0], pair[1]);
     }
 
