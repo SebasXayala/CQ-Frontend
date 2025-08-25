@@ -3,7 +3,7 @@
 // Configuración centralizada de la API
 const getBackendUrl = (): string => {
   // URL del backend con fallback
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://k22ynewmt1.execute-api.us-east-2.amazonaws.com';
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://k22ynemwt1.execute-api.us-east-2.amazonaws.com/api/v1/';
   
   console.log('Backend URL configured as:', backendUrl);
   return backendUrl;

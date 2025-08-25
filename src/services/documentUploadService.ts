@@ -30,7 +30,9 @@ const validateFile = (file: File): void => {
 };
 
 const getApiUrl = (): string => {
-  return process.env.NEXT_PUBLIC_BACKEND_URL || 'https://k22ynemwt1.execute-api.us-east-2.amazonaws.com/api/v1/';
+  const url = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://k22ynemwt1.execute-api.us-east-2.amazonaws.com/api/v1';
+  // Eliminar barra diagonal al final si existe
+  return url.endsWith('/') ? url.slice(0, -1) : url;
 };
 
 const mapBackendError = (status: number, responseText: string): string => {
