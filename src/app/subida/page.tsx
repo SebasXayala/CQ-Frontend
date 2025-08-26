@@ -61,7 +61,7 @@ export default function UploadPage() {
     // Limpiar localStorage
     localStorage.removeItem("candidate_data");
     localStorage.removeItem("candidate_token");
-    
+
     // Redirigir inmediatamente al login
     window.location.replace("/candidate");
   };
@@ -71,18 +71,19 @@ export default function UploadPage() {
     setNotification(prev => ({ ...prev, show: false }));
   };
 
+
   // Validador de sesión - Se ejecuta primero
   useEffect(() => {
     const validateSession = () => {
       const candidateStr = localStorage.getItem("candidate_data");
       const token = localStorage.getItem("candidate_token");
-      
+
       if (!candidateStr || !token) {
         // Sin credenciales válidas, redirigir inmediatamente sin mostrar nada
         window.location.replace("/candidate");
         return;
       }
-      
+
       try {
         // Verificar que los datos sean válidos
         const candidate = JSON.parse(candidateStr);
@@ -90,7 +91,7 @@ export default function UploadPage() {
           window.location.replace("/candidate");
           return;
         }
-        
+
         // Sesión válida, permitir continuar
         setSessionValid(true);
       } catch {
@@ -105,20 +106,20 @@ export default function UploadPage() {
   useEffect(() => {
     // Solo cargar documentos si la sesión ya fue validada
     if (sessionValid !== true) return;
-    
+
     const loadDocuments = async () => {
       setIsLoading(true);
       try {
         // En este punto ya sabemos que las credenciales existen y son válidas
         const candidateStr = localStorage.getItem("candidate_data");
         const token = localStorage.getItem("candidate_token");
-        
+
         const candidate = JSON.parse(candidateStr!);
         setCandidateData(candidate);
-        
+
         const id_profile = candidate.profile.id_profile;
         const data = await getDocumentsByProfile(String(id_profile), token!);
-        
+
         // Expandir documentos según el campo amount
         const expandedDocs: any[] = [];
         data.forEach((doc: any) => {
@@ -144,13 +145,13 @@ export default function UploadPage() {
         setIsLoading(false);
       }
     };
-    
+
     loadDocuments();
   }, [sessionValid]);
 
   const handleFileSelect = (idx: number, file: File | null) => {
     const docId = documents[idx]._uniqueId;
-    
+
     if (!file) {
       setFiles(prev => ({ ...prev, [docId]: null }));
       setUploadedFiles(prev => ({ ...prev, [docId]: false }));
@@ -168,7 +169,7 @@ export default function UploadPage() {
   const handleFileUpload = async (idx: number) => {
     const docId = documents[idx]._uniqueId;
     const file = files[docId];
-    
+
     if (!file) return;
 
     // Verificar que tenemos la información necesaria
@@ -183,10 +184,10 @@ export default function UploadPage() {
     try {
       const id_folder = candidateData.folder[0].id_folder;
       const result = await uploadDocument(file, id_folder);
-      
+
       setUploadedFiles(prev => ({ ...prev, [docId]: true }));
       setUploadErrors(prev => ({ ...prev, [docId]: "" }));
-      
+
     } catch (error: any) {
       setUploadErrors(prev => ({ ...prev, [docId]: error.message || "Error subiendo archivo" }));
       setUploadedFiles(prev => ({ ...prev, [docId]: false }));
@@ -198,7 +199,7 @@ export default function UploadPage() {
   // Función para verificar si todos los documentos están subidos
   const areAllDocumentsUploaded = () => {
     if (documents.length === 0) return false;
-    
+
     return documents.every(doc => {
       const docId = doc._uniqueId;
       return uploadedFiles[docId] === true;
@@ -208,13 +209,13 @@ export default function UploadPage() {
   // Función para manejar la finalización del proceso
   const handleFinalize = async () => {
     if (isFinalizingProcess) return; // Evitar múltiples clics
-    
+
     setIsFinalizingProcess(true);
-    
+
     try {
       // Obtener el token y los datos del candidato
       const token = localStorage.getItem("candidate_token");
-      
+
       if (!token || !candidateData?.id_candidate) {
         showNotification('error', 'Error de Sesión', 'No se encontró la información de sesión o el ID del candidato');
         return;
@@ -222,20 +223,20 @@ export default function UploadPage() {
 
       // Llamar al endpoint para cambiar el estado a "review"
       await setStatusToReview(candidateData.id_candidate.toString(), token);
-      
+
       // Mostrar mensaje de éxito
       showNotification('success', '¡Proceso Completado!', 'El estado de tu candidatura ha sido cambiado a "En Revisión". Te contactaremos pronto.');
-      
+
       // Esperar un poco antes de redirigir para que el usuario vea el mensaje
       setTimeout(() => {
         // Limpiar el localStorage y redirigir
         localStorage.removeItem("candidate_data");
         localStorage.removeItem("candidate_token");
-        
+
         // Redirigir a una página de confirmación o login
         window.location.href = "/candidate";
       }, 3000);
-      
+
     } catch (error: any) {
       console.error("Error finalizando proceso:", error);
       showNotification('error', 'Error al Finalizar', error.message || "Error desconocido al procesar la solicitud");
@@ -275,7 +276,7 @@ export default function UploadPage() {
                   </div>
                 </div>
               )}
-              
+
               {/* Mensaje de revisión */}
               <div className="text-center">
                 <div className="mb-6">
@@ -296,7 +297,7 @@ export default function UploadPage() {
                 </div>
               </div>
             </div>
-            
+
             {/* Botón Cerrar Sesión */}
             <button
               onClick={handleLogout}
@@ -328,7 +329,7 @@ export default function UploadPage() {
                   </div>
                 </div>
               )}
-              
+
               {/* Mensaje de rechazo */}
               <div className="text-center">
                 <div className="mb-6">
@@ -349,7 +350,7 @@ export default function UploadPage() {
                 </div>
               </div>
             </div>
-            
+
             {/* Botón Cerrar Sesión */}
             <button
               onClick={handleLogout}
@@ -381,11 +382,11 @@ export default function UploadPage() {
                   </div>
                 </div>
               )}
-              
+
               <h2 className="text-3xl font-bold mb-4 text-center" style={{ color: '#25ABB9' }}>
                 Documentos para Reenviar
               </h2>
-              
+
               <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                 <p className="text-yellow-800">
                   <strong>Atención:</strong> Se requiere que reenvíes algunos documentos debido a inconvenientes encontrados durante la revisión.
@@ -424,7 +425,7 @@ export default function UploadPage() {
                 </div>
               </div>
             </div>
-            
+
             {/* Botón Cerrar Sesión */}
             <button
               onClick={handleLogout}
@@ -460,7 +461,7 @@ export default function UploadPage() {
                   </div>
                 </div>
               )}
-              
+
               <h2 className="text-3xl font-bold mb-8 text-center" style={{ color: '#25ABB9', fontFamily: 'inherit' }}>Subida de Documentos</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
                 {documents.map((doc, idx) => {
@@ -471,18 +472,18 @@ export default function UploadPage() {
                   const uploadError = uploadErrors[docId];
                   const fileName = file?.name;
                   const hasError = !!uploadError;
-                  
+
                   return (
                     <div key={docId} className="flex flex-col items-center bg-gray-50 rounded-xl shadow p-6 border border-gray-200" style={{ fontFamily: 'inherit', boxShadow: '0 2px 8px 0 #e0e7ef' }}>
                       <div className="mb-4 flex items-center justify-center" style={{ width: 64, height: 64 }}>
-                        <div style={{ 
-                          width: 64, 
-                          height: 64, 
-                          background: isUploaded ? '#22c55e' : hasError ? '#ef4444' : '#25ABB9', 
-                          borderRadius: '50%', 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          justifyContent: 'center' 
+                        <div style={{
+                          width: 64,
+                          height: 64,
+                          background: isUploaded ? '#22c55e' : hasError ? '#ef4444' : '#25ABB9',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
                         }}>
                           {isUploading ? (
                             // Icono de carga
@@ -518,10 +519,10 @@ export default function UploadPage() {
                         {doc.amount && Number(doc.amount) > 1 ? ` (${doc._instance} de ${doc.amount})` : null}
                       </div>
                       <div className="text-xs mb-2 text-center min-h-[18px]" style={{ color: '#374151', fontFamily: 'inherit' }}>
-                        {isUploading ? "Subiendo..." : 
-                         hasError ? `Error: ${uploadError}` :
-                         fileName ? `Archivo: ${fileName}` : 
-                         "Ningún archivo seleccionado"}
+                        {isUploading ? "Subiendo..." :
+                          hasError ? `Error: ${uploadError}` :
+                            fileName ? `Archivo: ${fileName}` :
+                              "Ningún archivo seleccionado"}
                       </div>
                       <input
                         id={`file-input-${docId}`}
@@ -593,17 +594,16 @@ export default function UploadPage() {
                   );
                 })}
               </div>
-              
+
               {/* Botón Finalizar - Solo visible cuando todos los documentos están subidos */}
               {documents.length > 0 && (
                 <div className="mt-8 flex justify-center">
                   <button
                     type="button"
-                    className={`py-3 px-8 rounded-lg text-white font-semibold text-lg transition-all duration-300 ${
-                      areAllDocumentsUploaded() && !isFinalizingProcess
-                        ? 'bg-green-600 hover:bg-green-700 cursor-pointer shadow-lg transform hover:scale-105' 
-                        : 'bg-gray-400 cursor-not-allowed opacity-60'
-                    }`}
+                    className={`py-3 px-8 rounded-lg text-white font-semibold text-lg transition-all duration-300 ${areAllDocumentsUploaded() && !isFinalizingProcess
+                      ? 'bg-green-600 hover:bg-green-700 cursor-pointer shadow-lg transform hover:scale-105'
+                      : 'bg-gray-400 cursor-not-allowed opacity-60'
+                      }`}
                     onClick={handleFinalize}
                     disabled={!areAllDocumentsUploaded() || isFinalizingProcess}
                     style={{ fontFamily: 'inherit' }}
@@ -624,7 +624,7 @@ export default function UploadPage() {
                 </div>
               )}
             </div>
-            
+
             {/* Botón Cerrar Sesión */}
             <button
               onClick={handleLogout}
@@ -643,21 +643,19 @@ export default function UploadPage() {
   return (
     <>
       {renderContentByStatus()}
-      
+
       {/* Componente de Notificación usando Dialog */}
       <Dialog open={notification.show} onOpenChange={closeNotification}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>
-              <div className={`flex items-center gap-2 ${
-                notification.type === 'success' ? 'text-green-800' :
+              <div className={`flex items-center gap-2 ${notification.type === 'success' ? 'text-green-800' :
                 notification.type === 'error' ? 'text-red-800' : 'text-blue-800'
-              }`}>
-                {/* Icono según el tipo */}
-                <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
-                  notification.type === 'success' ? 'bg-green-100' :
-                  notification.type === 'error' ? 'bg-red-100' : 'bg-blue-100'
                 }`}>
+                {/* Icono según el tipo */}
+                <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${notification.type === 'success' ? 'bg-green-100' :
+                  notification.type === 'error' ? 'bg-red-100' : 'bg-blue-100'
+                  }`}>
                   {notification.type === 'success' && (
                     <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
@@ -678,20 +676,19 @@ export default function UploadPage() {
               </div>
             </DialogTitle>
           </DialogHeader>
-          
+
           <div className="mt-4">
             <p className="text-gray-600 text-sm leading-relaxed mb-6">
               {notification.message}
             </p>
-            
+
             {/* Botón de acción */}
             <div className="flex justify-end">
               <button
                 onClick={closeNotification}
-                className={`px-4 py-2 rounded-md text-white font-medium transition-colors ${
-                  notification.type === 'success' ? 'bg-green-600 hover:bg-green-700' :
+                className={`px-4 py-2 rounded-md text-white font-medium transition-colors ${notification.type === 'success' ? 'bg-green-600 hover:bg-green-700' :
                   notification.type === 'error' ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'
-                }`}
+                  }`}
               >
                 Entendido
               </button>
