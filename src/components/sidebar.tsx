@@ -60,12 +60,18 @@ export default function Sidebar() {
           <NavItem href="/administrador/usuario" icon={<Settings size={20} />} text="Administración" />
         </nav>
         <div className="side-menu-bottom">
-          <Link href="/" className="side-menu-link side-menu-logout">
+          <button
+            className="side-menu-link side-menu-logout w-full text-left"
+            onClick={() => {
+              // Importar signOut dinámicamente si no está arriba
+              import('next-auth/react').then(({ signOut }) => signOut());
+            }}
+          >
             <span className="side-menu-icon">
               <LogOut size={20} />
             </span>
             <span className="side-menu-text">Cerrar sesión</span>
-          </Link>
+          </button>
         </div>
       </div>
     </aside>

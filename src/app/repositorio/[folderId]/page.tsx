@@ -33,10 +33,17 @@ interface Document {
 
 export default function DocumentosPage() {
   // ...existing code...
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const params = useParams();
   const router = useRouter();
   const folderId = params.folderId as string;
+
+  // Redirigir si no está autenticado
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/"); // Redirige al login o página principal
+    }
+  }, [status, router]);
 
   const [documentos, setDocumentos] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
