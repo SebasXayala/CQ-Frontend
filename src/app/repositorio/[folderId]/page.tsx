@@ -32,6 +32,7 @@ interface Document {
 }
 
 export default function DocumentosPage() {
+  // ...existing code...
   const { data: session } = useSession();
   const params = useParams();
   const router = useRouter();
@@ -41,6 +42,22 @@ export default function DocumentosPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
+
+  // Paginación: declarar justo después de 'documentos'
+  const [currentPage, setCurrentPage] = useState(1);
+  const documentsPerPage = 10;
+  const totalPages = Math.ceil(documentos.length / documentsPerPage);
+  const paginatedDocuments = documentos.slice(
+    (currentPage - 1) * documentsPerPage,
+    currentPage * documentsPerPage
+  );
+  const handlePageChange = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
+  // ...existing code...
 
   useEffect(() => {
     // Validar folderId antes de hacer la petición
@@ -55,16 +72,30 @@ export default function DocumentosPage() {
       if (!token) return;
       try {
         const docs = await obtenerDocumentosPorFolder(folderId, token);
+        console.log("Documentos recibidos:", docs);
+        let docsArray = [];
         if (Array.isArray(docs)) {
-          setDocumentos(docs);
+          docsArray = docs;
         } else if (docs && docs.data && Array.isArray(docs.data)) {
-          setDocumentos(docs.data);
+          docsArray = docs.data;
         } else if (docs && docs.documents && Array.isArray(docs.documents)) {
-          setDocumentos(docs.documents);
+          docsArray = docs.documents;
         } else {
           console.error("La respuesta no es un array:", docs);
           setDocumentos([]);
+          setLoading(false);
+          return;
         }
+        // Mapear status a documentStatus si existe
+        const documentosConStatus = docsArray.map((doc: any) => ({
+          ...doc,
+          documentStatus: doc.status ? {
+            id_document_status: doc.status.id,
+            status: doc.status.name,
+            description: doc.status.description
+          } : undefined
+        }));
+        setDocumentos(documentosConStatus);
       } catch (error) {
         console.error("Error obteniendo documentos:", error);
         setDocumentos([]);
@@ -120,11 +151,14 @@ export default function DocumentosPage() {
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case 'aprobado':
+      case 'aceptado':
         return 'bg-green-100 text-green-800';
       case 'rechazado':
         return 'bg-red-100 text-red-800';
       case 'en espera':
         return 'bg-yellow-100 text-yellow-800';
+      case 'refrendado':
+        return 'bg-red-100 text-red-800';
       case 'sin estado':
         return 'bg-gray-100 text-gray-800';
       default:
@@ -185,7 +219,7 @@ export default function DocumentosPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                {documentos.map((documento) => (
+                {paginatedDocuments.map((documento) => (
                   <div
                     key={documento.id_document}
                     className="flex flex-col items-center bg-gray-50 border border-gray-200 rounded-lg p-4 shadow hover:shadow-md transition-shadow cursor-pointer group"
@@ -197,7 +231,20 @@ export default function DocumentosPage() {
                     </div>
 
                     {/* Nombre del documento */}
-                    <div className="text-sm font-semibold text-gray-800 mb-2 text-center line-clamp-2 min-h-[2.5rem]">
+                    <div
+                      className="text-sm font-semibold text-gray-800 mb-2 text-center min-h-[2.5rem] max-w-full overflow-hidden text-ellipsis break-words"
+                      style={{
+                        width: '100%',
+                        wordBreak: 'break-word',
+                        whiteSpace: 'normal',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        maxHeight: '2.8em',
+                      }}
+                    >
                       {documento.document_name || 'Documento sin nombre'}
                     </div>
 
@@ -212,6 +259,33 @@ export default function DocumentosPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Controles de paginación */}
+              <div className="flex justify-center items-center mt-6 gap-2">
+                <button
+                  className="px-3 py-1 rounded border bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  Anterior
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <button
+                    key={i + 1}
+                    className={`px-3 py-1 rounded border ${currentPage === i + 1 ? 'bg-[#25ABB9] text-white' : 'bg-white text-gray-700 hover:bg-gray-100'}`}
+                    onClick={() => handlePageChange(i + 1)}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+                <button
+                  className="px-3 py-1 rounded border bg-white text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  Siguiente
+                </button>
               </div>
             </>
           )}
