@@ -63,9 +63,6 @@ const updateDocument = async (
   
   for (let attempt = 1; attempt <= retries + 1; attempt++) {
     try {
-      console.log(`=== UPDATE DOCUMENT (Intento ${attempt}) ===`);
-      console.log('File:', file.name, file.size, 'bytes');
-      console.log('Document ID:', id_document);
 
       validateFile(file);
       const apiUrl = getApiUrl();
@@ -74,15 +71,12 @@ const updateDocument = async (
       formData.append('file', file);
 
       const url = `${apiUrl}/document/${id_document}/update`;
-      console.log('Request URL:', url);
 
       const headers: any = {};
 
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
-
-      console.log('Sending FormData with file:', file.name);
 
       // Agregar timeout más largo para archivos grandes
       const controller = new AbortController();
@@ -97,10 +91,7 @@ const updateDocument = async (
 
       clearTimeout(timeoutId);
 
-      console.log('Response status:', response.status);
-
       const responseText = await response.text();
-      console.log('Response text:', responseText);
 
       if (!response.ok) {
         const errorMessage = mapBackendError(response.status, responseText);
@@ -157,7 +148,6 @@ const deleteDocument = async (id_document: number, token: string): Promise<void>
       throw new Error(errorMessage);
     }
 
-    console.log('Document deleted successfully');
   } catch (error: any) {
     console.error('Delete document error:', error);
     throw error;

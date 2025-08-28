@@ -138,14 +138,13 @@ export default function UploadPage() {
               docsArray = folderDocs.documents;
             }
 
-            console.log("Documentos del folder recibidos:", docsArray);
+
 
             // Filtrar solo documentos con estado "Refrendado"
             const refrendedDocs = docsArray.filter((doc: any) => {
               return doc.status?.name === 'Refrendado';
             });
 
-            console.log("Documentos refrendados encontrados:", refrendedDocs.length);
             setRefrendedDocuments(refrendedDocs);
           }
         } else {
@@ -657,22 +656,38 @@ export default function UploadPage() {
 
                         {/* Botones de acción */}
                         {!isUploaded && !file && (
-                          <button
-                            type="button"
-                            className="w-full py-2 px-4 rounded mb-2 text-white bg-yellow-600 hover:bg-yellow-700"
-                            style={{ fontWeight: 500, fontSize: '1rem' }}
-                            onClick={() => {
-                              if (isUploading) return;
-                              setOpenIndex(idx);
-                              setTimeout(() => {
-                                const input = document.getElementById(`file-input-${docId}`) as HTMLInputElement;
-                                if (input) input.click();
-                              }, 0);
-                            }}
-                            disabled={isUploading}
-                          >
-                            📁 Seleccionar archivo de reemplazo
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              className="w-full py-2 px-4 rounded mb-2 text-white bg-yellow-600 hover:bg-yellow-700"
+                              style={{ fontWeight: 500, fontSize: '1rem' }}
+                              onClick={() => {
+                                if (isUploading) return;
+                                setOpenIndex(idx);
+                                setTimeout(() => {
+                                  const input = document.getElementById(`file-input-${docId}`) as HTMLInputElement;
+                                  if (input) input.click();
+                                }, 0);
+                              }}
+                              disabled={isUploading}
+                            >
+                              📁 Seleccionar archivo de reemplazo
+                            </button>
+                            
+                            <button
+                              type="button"
+                              className="w-full py-1 px-3 rounded text-gray-600 bg-gray-100 hover:bg-gray-200 border border-gray-300"
+                              style={{ fontWeight: 400, fontSize: '0.875rem' }}
+                              onClick={() => {
+                                setUploadedFiles(prev => ({ ...prev, [docId]: true }));
+                                setFiles(prev => ({ ...prev, [docId]: null }));
+                                showNotification('info', 'Documento marcado', 'Has marcado que no tienes este documento para reemplazar. Puedes cambiarlo más tarde si es necesario.');
+                              }}
+                              disabled={isUploading}
+                            >
+                              No tengo este documento
+                            </button>
+                          </>
                         )}
 
                         {!isUploaded && file && (
@@ -704,9 +719,24 @@ export default function UploadPage() {
 
                         {/* Estados */}
                         {isUploaded && (
-                          <span className="text-green-600 text-xs mt-1 font-semibold block text-center">
-                            ✅ Documento reemplazado correctamente
-                          </span>
+                          <>
+                            <span className="text-green-600 text-xs mt-1 font-semibold block text-center">
+                              {files[docId] ? '✅ Documento reemplazado correctamente' : '📝 Marcado como no disponible'}
+                            </span>
+                            {!files[docId] && (
+                              <button
+                                type="button"
+                                className="w-full py-1 px-3 rounded mt-2 text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-300"
+                                style={{ fontWeight: 400, fontSize: '0.875rem' }}
+                                onClick={() => {
+                                  setUploadedFiles(prev => ({ ...prev, [docId]: false }));
+                                  showNotification('info', 'Estado cambiado', 'Ahora puedes seleccionar un archivo de reemplazo para este documento.');
+                                }}
+                              >
+                                Cambiar: Sí tengo este documento
+                              </button>
+                            )}
+                          </>
                         )}
 
                         {isUploading && (
@@ -877,22 +907,38 @@ export default function UploadPage() {
                         disabled={isUploading}
                       />
                       {!isUploaded && !file && (
-                        <button
-                          type="button"
-                          className="w-full btn-gh py-2 px-4 rounded mb-2 !text-white !bg-[#25ABB9]"
-                          style={{ fontWeight: 500, fontSize: '1rem' }}
-                          onClick={() => {
-                            if (isUploading) return;
-                            setOpenIndex(idx);
-                            setTimeout(() => {
-                              const input = document.getElementById(`file-input-${docId}`) as HTMLInputElement;
-                              if (input) input.click();
-                            }, 0);
-                          }}
-                          disabled={isUploading}
-                        >
-                          Seleccionar archivo
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="w-full btn-gh py-2 px-4 rounded mb-2 !text-white !bg-[#25ABB9]"
+                            style={{ fontWeight: 500, fontSize: '1rem' }}
+                            onClick={() => {
+                              if (isUploading) return;
+                              setOpenIndex(idx);
+                              setTimeout(() => {
+                                const input = document.getElementById(`file-input-${docId}`) as HTMLInputElement;
+                                if (input) input.click();
+                              }, 0);
+                            }}
+                            disabled={isUploading}
+                          >
+                            Seleccionar archivo
+                          </button>
+                          
+                          <button
+                            type="button"
+                            className="w-full btn-gh py-1 px-3 rounded text-gray-600 bg-gray-100 hover:bg-gray-200 border border-gray-300"
+                            style={{ fontWeight: 400, fontSize: '0.875rem' }}
+                            onClick={() => {
+                              setUploadedFiles(prev => ({ ...prev, [docId]: true }));
+                              setFiles(prev => ({ ...prev, [docId]: null }));
+                              showNotification('info', 'Documento marcado', 'Has marcado que no tienes este documento. Puedes cambiarlo más tarde si es necesario.');
+                            }}
+                            disabled={isUploading}
+                          >
+                            No tengo este documento
+                          </button>
+                        </>
                       )}
                       {!isUploaded && file && (
                         <button
@@ -920,9 +966,24 @@ export default function UploadPage() {
                         </button>
                       )}
                       {isUploaded && (
-                        <span className="text-green-600 text-xs mt-1 font-semibold" style={{ fontFamily: 'inherit' }}>
-                          ✅ Subido exitosamente
-                        </span>
+                        <>
+                          <span className="text-green-600 text-xs mt-1 font-semibold" style={{ fontFamily: 'inherit' }}>
+                            {files[docId] ? '✅ Subido exitosamente' : '📝 Marcado como no disponible'}
+                          </span>
+                          {!files[docId] && (
+                            <button
+                              type="button"
+                              className="w-full btn-gh py-1 px-3 rounded mt-2 text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-300"
+                              style={{ fontWeight: 400, fontSize: '0.875rem' }}
+                              onClick={() => {
+                                setUploadedFiles(prev => ({ ...prev, [docId]: false }));
+                                showNotification('info', 'Estado cambiado', 'Ahora puedes seleccionar un archivo para este documento.');
+                              }}
+                            >
+                              Cambiar: Sí tengo este documento
+                            </button>
+                          )}
+                        </>
                       )}
                       {isUploading && (
                         <span className="text-blue-600 text-xs mt-1 font-semibold" style={{ fontFamily: 'inherit' }}>
