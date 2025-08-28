@@ -64,6 +64,7 @@ export default function CandidatosPage() {
     celular: "",
     email: "",
     estado: "",
+    password: "",
   });
   const [errorDialogOpen, setErrorDialogOpen] = useState(false);
 
@@ -135,6 +136,7 @@ export default function CandidatosPage() {
       celular: carpeta.celular,
       email: carpeta.email,
       estado: statusObj ? String(statusObj.id_candidate_status) : "",
+      password: "",
     });
     setEditDialogOpen(true);
     setErrorMsg(null);
@@ -146,10 +148,13 @@ export default function CandidatosPage() {
     if (!editCarpeta) return;
     try {
       if (!token) throw new Error("No hay token");
-      // Solo modificamos el estado
-      const patchData = {
+      // Modificamos el estado y la contraseña si se ingresó
+      const patchData: any = {
         candidate_status: Number(editFormData.estado),
       };
+      if (editFormData.password && editFormData.password.trim() !== "") {
+        patchData.password = editFormData.password;
+      }
       await actualizarCandidato(editCarpeta.id, patchData, token);
 
       const candidatos = await obtenerCandidatos(token);
@@ -481,6 +486,13 @@ export default function CandidatosPage() {
                               onChange={e => setEditFormData(f => ({ ...f, email: e.target.value }))}
                               required
                               disabled
+                            />
+                            <input
+                              type="password"
+                              className="border rounded px-3 py-2 w-full"
+                              placeholder="nueva contraseña"
+                              value={editFormData.password || ""}
+                              onChange={e => setEditFormData(f => ({ ...f, password: e.target.value }))}
                             />
                             <select
                               className="border rounded px-3 py-2 w-full"
