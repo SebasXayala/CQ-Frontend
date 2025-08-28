@@ -11,6 +11,8 @@ import { obtenerDocumentosPorFolder, obtenerFolderPorId } from "@/services/folde
 import { aceptarDocumento } from "@/services/documentActionsService";
 import { refrendarDocumento } from "@/services/documentActionsService";
 import { finalizarRevision } from "@/services/documentActionsService";
+import { rechazarCandidato } from "@/services/documentActionsService";
+import { useRouter } from "next/navigation";
 
 interface Document {
   id_document: number;
@@ -27,6 +29,7 @@ interface Document {
 }
 
 export default function Carrusel() {
+  const router = useRouter();
   const [refrendarLoading, setRefrendarLoading] = useState(false);
   const [refrendarError, setRefrendarError] = useState<string | null>(null);
   const [refrendarSuccess, setRefrendarSuccess] = useState(false);
@@ -47,6 +50,9 @@ export default function Carrusel() {
   const [aceptarLoading, setAceptarLoading] = useState(false);
   const [aceptarError, setAceptarError] = useState<string | null>(null);
   const [aceptarSuccess, setAceptarSuccess] = useState(false);
+  const [rechazarLoading, setRechazarLoading] = useState(false);
+  const [rechazarError, setRechazarError] = useState<string | null>(null);
+  const [rechazarSuccess, setRechazarSuccess] = useState(false);
 
   useEffect(() => {
     const fetchDocumentos = async () => {
@@ -121,6 +127,38 @@ export default function Carrusel() {
       setAceptarLoading(false);
     }
   };
+  
+  const handleRechazar = async () => {
+    setRechazarLoading(true);
+    setRechazarError(null);
+    setRechazarSuccess(false);
+    const token = (session as { accessToken?: string })?.accessToken;
+    if (!token || typeof token !== "string") {
+      setRechazarError("No se encontró el token de autenticación");
+      setRechazarLoading(false);
+      return;
+    }
+    if (!idCandidate) {
+      setRechazarError("No se encontró el id del candidato en la carpeta");
+      setRechazarLoading(false);
+      return;
+    }
+    try {
+      const res = await rechazarCandidato(idCandidate.toString(), token);
+      console.log('rechazarCandidato response:', res);
+      setRechazarSuccess(true);
+      
+      // Redireccionar a la ventana de selección después de 2 segundos
+      setTimeout(() => {
+        router.push('/seleccion');
+      }, 2000);
+    } catch (err: any) {
+      setRechazarError(err.message || "Error al rechazar candidato");
+    } finally {
+      setRechazarLoading(false);
+    }
+  };
+
   const handleFinalizar = async () => {
     setFinalizarLoading(true);
     setFinalizarError(null);
@@ -140,6 +178,11 @@ export default function Carrusel() {
       const res = await finalizarRevision(idCandidate.toString(), token);
       console.log('finalizarRevision response:', res);
       setFinalizarSuccess(true);
+      
+      // Redireccionar a la ventana de selección después de 2 segundos
+      setTimeout(() => {
+        router.push('/seleccion');
+      }, 2000);
     } catch (err: any) {
       setFinalizarError(err.message || "Error al finalizar revisión");
     } finally {
@@ -341,6 +384,22 @@ export default function Carrusel() {
                         </form>
                       </DialogContent>
                     </Dialog>
+                    <button
+                      className="flex items-center justify-center gap-2 w-full py-2 rounded bg-[#DC2626] text-white font-semibold hover:bg-[#B91C1C] transition"
+                      onClick={handleRechazar}
+                      disabled={rechazarLoading}
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                      {rechazarLoading ? "Rechazando..." : "Rechazar"}
+                    </button>
+                    {rechazarError && (
+                      <span className="text-red-600 text-xs mt-2">{rechazarError}</span>
+                    )}
+                    {rechazarSuccess && (
+                      <span className="text-green-600 text-xs mt-2">¡Candidato rechazado correctamente!</span>
+                    )}
                     <button
                       className="flex items-center justify-center gap-2 w-full py-2 rounded bg-[#43A047] text-white font-semibold hover:bg-[#388E3C] transition"
                       onClick={handleFinalizar}

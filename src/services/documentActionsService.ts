@@ -81,3 +81,29 @@ export async function finalizarRevision(id: string, token?: string) {
     }
     return response.json();
 }
+
+// Rechazar candidato (cambiar status a 'rejected')
+export async function rechazarCandidato(id: string, token?: string) {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/candidate/${id}/status-rejected`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+    });
+    if (!response.ok) {
+        let errorMsg = 'Error al rechazar candidato';
+        try {
+            const errorBody = await response.json();
+            if (errorBody?.message) {
+                if (Array.isArray(errorBody.message)) {
+                    errorMsg = errorBody.message.join('. ');
+                } else {
+                    errorMsg = errorBody.message;
+                }
+            }
+        } catch { }
+        throw new Error(errorMsg);
+    }
+    return response.json();
+}
