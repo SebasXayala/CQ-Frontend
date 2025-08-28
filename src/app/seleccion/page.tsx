@@ -1,4 +1,3 @@
-// ...existing code before...
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
@@ -15,6 +14,8 @@ import { obtenerPerfiles } from "@/services/profileService"
 import { obtenerFolders, crearFolder } from "@/services/folderService"
 import { obtenerCandidatos } from "@/services/candidateService"
 import { z } from "zod";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 
 interface Carpeta {
   id: string
@@ -507,46 +508,105 @@ export default function SeleccionPage() {
           </DialogContent>
         </Dialog>
 
+        {/* ======== LISTAS POR PESTAÑAS ======== */}
         <div className="bg-white p-6 rounded-lg shadow-sm border" style={{ maxHeight: "700px" }}>
           <p className="text-gray-600 mb-6">Gestión de selección de candidatos.</p>
 
-          <div className="overflow-x-auto rounded-lg border" style={{ maxHeight: "560px" }}>
-            <table className="min-w-full" style={{ maxHeight: "560px" }}>
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Documento</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Celular</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Correo</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Estado</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {carpetas.map((carpeta: Carpeta, idx: number) => (
-                  <tr key={carpeta.id || carpeta.cedula} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.celular}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.email}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{carpeta.estado}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900 flex gap-2">
-                      <Button
-                        className="btn-gh"
-                        onClick={() => {
-                          window.location.href = `/seleccion/${carpeta.id}`;
-                        }}
-                      >
-                        Carrusel
-                      </Button>
-                    </td>
-                  </tr>
+          {(() => {
+            const TABS = [
+              { key: "todos", label: "Todos", showAll: true },
+              { key: "subida", label: "Subida" },
+              { key: "revision", label: "Revisión" },
+              { key: "rechazado", label: "Rechazado" },
+              { key: "contratado", label: "Contratado" },
+              { key: "refrendado", label: "Refrendado" },
+            ] as const;
+
+            const normalize = (s?: string) =>
+              (s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
+
+            const counts: Record<string, number> = {};
+            for (const t of TABS) counts[t.key] = 0;
+            for (const c of carpetas) {
+              const k = normalize(c.estado);
+              const tabKey = ["subida", "revision", "rechazado", "contratado", "refrendado"].includes(k) ? k : "todos";
+              counts["todos"]++;
+              if (tabKey !== "todos") counts[tabKey]++;
+            }
+
+            const Table = ({ data }: { data: Carpeta[] }) => (
+              <div className="overflow-x-auto rounded-lg border" style={{ maxHeight: "560px" }}>
+                <table className="min-w-full">
+                  <thead className="bg-gray-100 sticky top-0 z-10">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Documento</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Celular</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Correo</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Estado</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.map((carpeta: Carpeta, idx: number) => (
+                      <tr key={carpeta.id || carpeta.cedula} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.celular}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.email}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.estado}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900 flex gap-2">
+                          <Button
+                            className="btn-gh"
+                            onClick={() => { window.location.href = `/seleccion/${carpeta.id}`; }}
+                          >
+                            Carrusel
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                    {data.length === 0 && (
+                      <tr>
+                        <td className="px-6 py-8 text-sm text-gray-500" colSpan={7}>
+                          No hay candidatos en este estado.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            );
+
+            const byTab = (key: string) =>
+              key === "todos"
+                ? carpetas
+                : carpetas.filter(c => normalize(c.estado) === key);
+
+            return (
+              <Tabs defaultValue="todos" className="w-full">
+                <TabsList className="flex flex-wrap gap-2 mb-4">
+                  {TABS.map(t => (
+                    <TabsTrigger
+                      key={t.key}
+                      value={t.key}
+                      className="inline-flex items-center gap-2 data-[state=active]:bg-cyan-600 data-[state=active]:text-white data-[state=active]:shadow data-[state=active]:font-bold"
+                    >
+                      {t.label}
+                      <Badge variant="secondary">{counts[t.key]}</Badge>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+
+                {TABS.map(t => (
+                  <TabsContent key={t.key} value={t.key} className="mt-0">
+                    <Table data={byTab(t.key)} />
+                  </TabsContent>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </Tabs>
+            );
+          })()}
         </div>
       </main>
     </div>

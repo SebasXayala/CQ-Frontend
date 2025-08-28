@@ -45,6 +45,7 @@ export default function UploadPage() {
     title: '',
     message: ''
   });
+  const [noDocument, setNoDocument] = useState<Record<string, boolean>>({});
 
   // Función para mostrar notificaciones
   const showNotification = (type: 'success' | 'error' | 'info', title: string, message: string) => {
@@ -202,7 +203,7 @@ export default function UploadPage() {
 
     return documents.every(doc => {
       const docId = doc._uniqueId;
-      return uploadedFiles[docId] === true;
+      return uploadedFiles[docId] === true || noDocument[docId] === true;
     });
   };
 
@@ -472,6 +473,7 @@ export default function UploadPage() {
                   const uploadError = uploadErrors[docId];
                   const fileName = file?.name;
                   const hasError = !!uploadError;
+                  const isNoDocument = noDocument[docId] === true;
 
                   return (
                     <div key={docId} className="flex flex-col items-center bg-gray-50 rounded-xl shadow p-6 border border-gray-200" style={{ fontFamily: 'inherit', boxShadow: '0 2px 8px 0 #e0e7ef' }}>
@@ -522,7 +524,7 @@ export default function UploadPage() {
                         {isUploading ? "Subiendo..." :
                           hasError ? `Error: ${uploadError}` :
                             fileName ? `Archivo: ${fileName}` :
-                              "Ningún archivo seleccionado"}
+                              isNoDocument ? "Marcado como no disponible" : "Ningún archivo seleccionado"}
                       </div>
                       <input
                         id={`file-input-${docId}`}
@@ -530,9 +532,9 @@ export default function UploadPage() {
                         className="hidden"
                         onChange={e => handleFileSelect(idx, e.target.files?.[0] || null)}
                         tabIndex={-1}
-                        disabled={isUploading}
+                        disabled={isUploading || isNoDocument}
                       />
-                      {!isUploaded && !file && (
+                      {!isUploaded && !file && !isNoDocument && (
                         <button
                           type="button"
                           className="w-full btn-gh py-2 px-4 rounded mb-2 !text-white !bg-[#25ABB9]"
@@ -548,6 +550,26 @@ export default function UploadPage() {
                           disabled={isUploading}
                         >
                           Seleccionar archivo
+                        </button>
+                      )}
+                      {!isUploaded && !file && !isNoDocument && (
+                        <button
+                          type="button"
+                          className="w-full btn-gh py-2 px-4 rounded mb-2 !text-white !bg-[#ef4444]"
+                          style={{ fontWeight: 500, fontSize: '1rem' }}
+                          onClick={() => setNoDocument(prev => ({ ...prev, [docId]: true }))}
+                        >
+                          No cuento con ese documento
+                        </button>
+                      )}
+                      {!isUploaded && isNoDocument && (
+                        <button
+                          type="button"
+                          className="w-full btn-gh py-2 px-4 rounded mb-2 !text-white !bg-[#25ABB9]"
+                          style={{ fontWeight: 500, fontSize: '1rem' }}
+                          onClick={() => setNoDocument(prev => ({ ...prev, [docId]: false }))}
+                        >
+                          Desmarcar "No cuento con ese documento"
                         </button>
                       )}
                       {!isUploaded && file && (
@@ -698,4 +720,4 @@ export default function UploadPage() {
       </Dialog>
     </>
   );
-} 
+}

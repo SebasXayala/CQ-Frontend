@@ -11,6 +11,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { obtenerCargos } from "@/services/positionService";
 import { obtenerPerfiles } from "@/services/profileService";
 import { useSession } from "next-auth/react";
+import { obtenerCandidateStatus } from "@/services/candidateStatusService";
 
 
 interface Carpeta {
@@ -62,20 +63,24 @@ export default function CandidatosPage() {
     tipoPersonal: "",
     celular: "",
     email: "",
+    estado: "",
   });
   const [errorDialogOpen, setErrorDialogOpen] = useState(false);
 
+  // Estado para el select de estado
+  const [candidateStatusOptions, setCandidateStatusOptions] = useState<{ id_candidate_status: number, status: string }[]>([]);
+
   const handleDeleteCarpeta = async (carpeta: Carpeta) => {
     console.log(`[handleDeleteCarpeta] FUNCIÓN LLAMADA - Candidato:`, carpeta);
-    
+
     if (!confirm("¿Seguro que deseas eliminar este candidato?")) {
       console.log(`[handleDeleteCarpeta] Usuario canceló la eliminación`);
       return;
     }
-    
+
     setErrorMsg(null);
     console.log(`[handleDeleteCarpeta] Iniciando eliminación del candidato ID: ${carpeta.id}`);
-    
+
     try {
       if (!token) throw new Error("No hay token");
       await eliminarCandidato(carpeta.id, token);
@@ -84,22 +89,42 @@ export default function CandidatosPage() {
     } catch (error) {
       let msg = "Error al eliminar candidato";
       console.error(`[handleDeleteCarpeta] Error eliminando candidato ${carpeta.id}:`, error);
-      
+
       if (typeof error === "object" && error !== null && "message" in error) {
         msg = (error as any).message;
-        
+
         if (msg.includes("ELIMINAR_CANDIDATO:")) {
           msg = msg.replace("ELIMINAR_CANDIDATO: ", "");
         }
       }
-      
+
       console.error(`[handleDeleteCarpeta] Error final mostrado al usuario:`, msg);
       setErrorMsg(msg);
       setErrorDialogOpen(true);
     }
   };
 
+  const { data: session } = useSession();
+  const token = (session as { accessToken?: string })?.accessToken;
+
+  useEffect(() => {
+    if (!token) return;
+    const fetchStatus = async () => {
+      try {
+        const res = await obtenerCandidateStatus(token);
+        const statusList = Array.isArray(res) ? res : res.data;
+        console.log("[Estados obtenidos desde endpoint]", statusList);
+        setCandidateStatusOptions(statusList || []);
+      } catch {
+        setCandidateStatusOptions([]);
+      }
+    };
+    fetchStatus();
+  }, [token]);
+
   const openEditCarpetaDialog = (carpeta: Carpeta) => {
+    // Buscar el id correspondiente al nombre del estado
+    const statusObj = candidateStatusOptions.find(opt => opt.status === carpeta.estado);
     setEditCarpeta(carpeta);
     setEditFormData({
       nombre: carpeta.nombre,
@@ -109,6 +134,7 @@ export default function CandidatosPage() {
       tipoPersonal: carpeta.tipoPersonal,
       celular: carpeta.celular,
       email: carpeta.email,
+      estado: statusObj ? String(statusObj.id_candidate_status) : "",
     });
     setEditDialogOpen(true);
     setErrorMsg(null);
@@ -120,20 +146,9 @@ export default function CandidatosPage() {
     if (!editCarpeta) return;
     try {
       if (!token) throw new Error("No hay token");
-      const idPosition = positions.find((cargo) => cargo.name === editFormData.cargo)?.id_position;
-      const idProfile = profiles.find((perfil) => perfil.name === editFormData.tipoPersonal)?.id_profile;
-      if (!idPosition || !idProfile) {
-        setErrorMsg("Error: No se pudo encontrar el ID del cargo o perfil seleccionado.");
-        return;
-      }
+      // Solo modificamos el estado
       const patchData = {
-        name: editFormData.nombre,
-        identifier: editFormData.cedula,
-        identifier_type: editFormData.tipoDocumento,
-        email: editFormData.email,
-        phone: editFormData.celular,
-        profile: String(idProfile),
-        position: String(idPosition)
+        candidate_status: Number(editFormData.estado),
       };
       await actualizarCandidato(editCarpeta.id, patchData, token);
 
@@ -188,9 +203,6 @@ export default function CandidatosPage() {
     celular: "",
     email: "",
   });
-
-  const { data: session } = useSession();
-  const token = (session as { accessToken?: string })?.accessToken;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -258,10 +270,10 @@ export default function CandidatosPage() {
     console.log(`[handleSaveCandidate] INICIANDO CREACIÓN DE CANDIDATO`);
     setErrorMsg(null);
     if (!formData.campo1.trim() || !formData.campo2.trim() || !formData.cargo || !formData.tipoPersonal) return;
-    
+
     try {
       if (!token) throw new Error("No hay token");
-      
+
       console.log(`[handleSaveCandidate] Verificando si candidato existe: ${formData.campo2}`);
       // Verificar si el candidato ya existe antes de intentar crear
       const candidatoExiste = await verificarCandidatoExistente(formData.campo2, token);
@@ -271,7 +283,7 @@ export default function CandidatosPage() {
         setErrorDialogOpen(true);
         return;
       }
-      
+
       console.log(`[handleSaveCandidate] Candidato no existe, procediendo con creación`);
       const idPosition = positions.find((cargo) => cargo.name === formData.cargo)?.id_position;
       const idProfile = profiles.find((perfil) => perfil.name === formData.tipoPersonal)?.id_profile;
@@ -291,7 +303,7 @@ export default function CandidatosPage() {
           position: idPosition
         }
       };
-      
+
       console.log("[handleSaveCandidate] Creando folder con payload:", payload);
       await crearFolder(payload, token);
       // Refrescar lista
@@ -333,11 +345,11 @@ export default function CandidatosPage() {
     } catch (err: any) {
       let msg = "Error guardando candidato";
       console.error("[handleSaveCandidate] Error completo:", err);
-      
+
       if (err instanceof Error) {
         // Si el error viene del servicio, usar el mensaje directamente
         msg = err.message;
-        
+
         // Identificar de qué servicio viene el error
         if (msg.includes("CREAR_FOLDER:")) {
           msg = msg.replace("CREAR_FOLDER: ", "Error al crear carpeta: ");
@@ -345,7 +357,7 @@ export default function CandidatosPage() {
           msg = msg.replace("ELIMINAR_CANDIDATO: ", "Error al eliminar candidato: ");
           console.error("[handleSaveCandidate] ERROR EXTRAÑO: ¿Por qué se está llamando eliminar durante la creación?");
         }
-        
+
         // Mensajes más específicos para errores comunes
         if (msg.includes("está asociado a una o más carpetas")) {
           msg = "Error: Este candidato ya existe y tiene carpetas asociadas. No se puede crear nuevamente.";
@@ -355,7 +367,7 @@ export default function CandidatosPage() {
           msg = "Error: Los datos ingresados no son válidos. Revise la información.";
         }
       }
-      
+
       console.error("[handleSaveCandidate] Error final mostrado al usuario:", msg);
       setErrorMsg(msg);
       setErrorDialogOpen(true);
@@ -408,116 +420,130 @@ export default function CandidatosPage() {
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </td>
-                        {/* Dialogo de edición */}
-                        {editCarpeta && editCarpeta.id === carpeta.id && (
-                          <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-                            <DialogContent className="sm:max-w-[425px]">
-                              <DialogHeader>
-                                <DialogTitle>Editar Candidato</DialogTitle>
-                              </DialogHeader>
-                              <form onSubmit={handleEditCarpeta} className="space-y-4 mt-4">
-                                <div className="space-y-2">
-                                  <label className="block text-sm font-medium text-gray-700">Nombre</label>
-                                  <input
-                                    type="text"
-                                    className="border rounded px-3 py-2 w-full"
-                                    placeholder="Nombre completo"
-                                    value={editFormData.nombre}
-                                    onChange={e => setEditFormData(f => ({ ...f, nombre: e.target.value }))}
-                                    required
-                                  />
-                                  <div className="flex gap-2">
-                                    <select
-                                      className="border rounded px-3 py-2 w-1/3"
-                                      value={editFormData.tipoDocumento}
-                                      onChange={e => setEditFormData(f => ({ ...f, tipoDocumento: e.target.value }))}
-                                    >
-                                      <option value="">Tipo de documento</option>
-                                      <option value="Cédula de Ciudadanía">Cédula de Ciudadanía</option>
-                                      <option value="Pasaporte">Pasaporte</option>
-                                      <option value="Cédula de Extranjería">Cédula de Extranjería</option>
-                                    </select>
-                                    <input
-                                      type="text"
-                                      className="border rounded px-3 py-2 w-2/3"
-                                      placeholder="Número de identificación"
-                                      value={editFormData.cedula}
-                                      onChange={e => setEditFormData(f => ({ ...f, cedula: e.target.value }))}
-                                      required
-                                    />
-                                  </div>
-                                  <input
-                                    type="text"
-                                    className="border rounded px-3 py-2 w-full"
-                                    placeholder="Celular"
-                                    value={editFormData.celular}
-                                    onChange={e => setEditFormData(f => ({ ...f, celular: e.target.value }))}
-                                    required
-                                  />
-                                  <input
-                                    type="email"
-                                    className="border rounded px-3 py-2 w-full"
-                                    placeholder="Correo electrónico"
-                                    value={editFormData.email}
-                                    onChange={e => setEditFormData(f => ({ ...f, email: e.target.value }))}
-                                    required
-                                  />
-                                  <select
-                                    className="border rounded px-3 py-2 w-full"
-                                    value={editFormData.cargo}
-                                    onChange={e => setEditFormData(f => ({ ...f, cargo: e.target.value }))}
-                                    required
-                                  >
-                                    <option value="">Seleccione un cargo</option>
-                                    {positions.map(pos => (
-                                      <option key={pos.id_position} value={pos.name}>{pos.name}</option>
-                                    ))}
-                                  </select>
-                                  <select
-                                    className="border rounded px-3 py-2 w-full"
-                                    value={editFormData.tipoPersonal}
-                                    onChange={e => setEditFormData(f => ({ ...f, tipoPersonal: e.target.value }))}
-                                    required
-                                  >
-                                    <option value="">Seleccione un perfil</option>
-                                    {profiles.map(per => (
-                                      <option key={per.id_profile} value={per.name}>{per.name}</option>
-                                    ))}
-                                  </select>
-                                </div>
-                                {errorMsg && (
-                                  <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
-                                    {errorMsg}
-                                  </div>
-                                )}
-                                <div className="flex justify-end gap-2 pt-2">
-                                  <button
-                                    className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300"
-                                    onClick={() => setEditDialogOpen(false)}
-                                    type="button"
-                                  >
-                                    Cancelar
-                                  </button>
-                                  <button
-                                    className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] font-semibold"
-                                    type="submit"
-                                    disabled={
-                                      !editFormData.nombre.trim() ||
-                                      !editFormData.cedula.trim() ||
-                                      !editFormData.cargo ||
-                                      !editFormData.tipoPersonal
-                                    }
-                                  >
-                                    Guardar
-                                  </button>
-                                </div>
-                              </form>
-                            </DialogContent>
-                          </Dialog>
-                        )}
                       </tr>
                     ))}
                   </tbody>
+                  {/* Modal de edición fuera de la tabla para evitar error de hidratación */}
+                  {editDialogOpen && (
+                    <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                      <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                          <DialogTitle>Editar Candidato</DialogTitle>
+                        </DialogHeader>
+                        <form onSubmit={handleEditCarpeta} className="space-y-4 mt-4">
+                          <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-700">Nombre</label>
+                            <input
+                              type="text"
+                              className="border rounded px-3 py-2 w-full"
+                              placeholder="Nombre completo"
+                              value={editFormData.nombre}
+                              onChange={e => setEditFormData(f => ({ ...f, nombre: e.target.value }))}
+                              required
+                              disabled
+                            />
+                            <div className="flex gap-2">
+                              <select
+                                className="border rounded px-3 py-2 w-1/3"
+                                value={editFormData.tipoDocumento}
+                                onChange={e => setEditFormData(f => ({ ...f, tipoDocumento: e.target.value }))}
+                                disabled
+                              >
+                                <option value="">Tipo de documento</option>
+                                <option value="Cédula de Ciudadanía">Cédula de Ciudadanía</option>
+                                <option value="Pasaporte">Pasaporte</option>
+                                <option value="Cédula de Extranjería">Cédula de Extranjería</option>
+                              </select>
+                              <input
+                                type="text"
+                                className="border rounded px-3 py-2 w-2/3"
+                                placeholder="Número de identificación"
+                                value={editFormData.cedula}
+                                onChange={e => setEditFormData(f => ({ ...f, cedula: e.target.value }))}
+                                required
+                                disabled
+                              />
+                            </div>
+                            <input
+                              type="text"
+                              className="border rounded px-3 py-2 w-full"
+                              placeholder="Celular"
+                              value={editFormData.celular}
+                              onChange={e => setEditFormData(f => ({ ...f, celular: e.target.value }))}
+                              required
+                              disabled
+                            />
+                            <input
+                              type="email"
+                              className="border rounded px-3 py-2 w-full"
+                              placeholder="Correo electrónico"
+                              value={editFormData.email}
+                              onChange={e => setEditFormData(f => ({ ...f, email: e.target.value }))}
+                              required
+                              disabled
+                            />
+                            <select
+                              className="border rounded px-3 py-2 w-full"
+                              value={editFormData.cargo}
+                              onChange={e => setEditFormData(f => ({ ...f, cargo: e.target.value }))}
+                              required
+                              disabled
+                            >
+                              <option value="">Seleccione un cargo</option>
+                              {positions.map(pos => (
+                                <option key={pos.id_position} value={pos.name}>{pos.name}</option>
+                              ))}
+                            </select>
+                            <select
+                              className="border rounded px-3 py-2 w-full"
+                              value={editFormData.tipoPersonal}
+                              onChange={e => setEditFormData(f => ({ ...f, tipoPersonal: e.target.value }))}
+                              required
+                              disabled
+                            >
+                              <option value="">Seleccione un perfil</option>
+                              {profiles.map(per => (
+                                <option key={per.id_profile} value={per.name}>{per.name}</option>
+                              ))}
+                            </select>
+                            <label className="block text-sm font-medium text-gray-700">Estado</label>
+                            <select
+                              className="border rounded px-3 py-2 w-full"
+                              value={editFormData.estado}
+                              onChange={e => setEditFormData(f => ({ ...f, estado: e.target.value }))}
+                              required
+                            >
+                              <option value="">Seleccione estado</option>
+                              {candidateStatusOptions.map(opt => (
+                                <option key={opt.id_candidate_status} value={opt.id_candidate_status}>{opt.status}</option>
+                              ))}
+                            </select>
+                          </div>
+                          {errorMsg && (
+                            <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
+                              {errorMsg}
+                            </div>
+                          )}
+                          <div className="flex justify-end gap-2 pt-2">
+                            <button
+                              className="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300"
+                              onClick={() => setEditDialogOpen(false)}
+                              type="button"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              className="bg-[#25ABB9] text-white px-4 py-2 rounded hover:bg-[#1e8e9b] font-semibold"
+                              type="submit"
+                              disabled={!editFormData.estado}
+                            >
+                              Guardar
+                            </button>
+                          </div>
+                        </form>
+                      </DialogContent>
+                    </Dialog>
+                  )}
                 </table>
               </div>
             </div>
