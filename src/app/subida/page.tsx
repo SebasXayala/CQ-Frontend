@@ -4,7 +4,9 @@
 import React, { useState, useEffect } from "react";
 import { getDocumentsByProfile } from "@/services/profileDocumentsService";
 import { uploadDocument } from "@/services/documentUploadService";
+import { updateDocument } from "@/services/documentUpdateService";
 import { setStatusToReview } from "@/services/candidateService";
+import { obtenerDocumentosPorFolder } from "@/services/folderService";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const fileSvg = (
@@ -24,6 +26,7 @@ const fileCheckSvg = (
 
 export default function UploadPage() {
   const [documents, setDocuments] = useState<any[]>([]);
+  const [refrendedDocuments, setRefrendedDocuments] = useState<any[]>([]);
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [uploadedFiles, setUploadedFiles] = useState<Record<string, boolean>>({});
   const [uploadingFiles, setUploadingFiles] = useState<Record<string, boolean>>({});
@@ -117,26 +120,52 @@ export default function UploadPage() {
         const candidate = JSON.parse(candidateStr!);
         setCandidateData(candidate);
 
-        const id_profile = candidate.profile.id_profile;
-        const data = await getDocumentsByProfile(String(id_profile), token!);
+        const candidateStatusId = candidate?.candidate_status?.id_candidate_status;
 
-        // Expandir documentos según el campo amount
-        const expandedDocs: any[] = [];
-        data.forEach((doc: any) => {
-          let amount = 1;
-          if (doc.amount !== undefined && doc.amount !== null && doc.amount !== "") {
-            const parsed = Number(doc.amount);
-            amount = isNaN(parsed) || parsed < 1 ? 1 : parsed;
+        if (candidateStatusId === 5) {
+          // Estado 5 - Refrendado: cargar documentos del folder
+          const id_folder = candidate.folder?.[0]?.id_folder;
+          if (id_folder) {
+            const folderDocs = await obtenerDocumentosPorFolder(String(id_folder), token!);
+            
+            // Extraer el array de documentos según la estructura de respuesta
+            let docsArray = [];
+            if (Array.isArray(folderDocs)) {
+              docsArray = folderDocs;
+            } else if (folderDocs && folderDocs.data && Array.isArray(folderDocs.data)) {
+              docsArray = folderDocs.data;
+            } else if (folderDocs && folderDocs.documents && Array.isArray(folderDocs.documents)) {
+              docsArray = folderDocs.documents;
+            }
+
+            console.log("Documentos del folder recibidos:", docsArray);
+
+            // Usar directamente los documentos del folder, el estado del candidato ya indica que hay refrendados
+            setRefrendedDocuments(docsArray);
           }
-          for (let i = 0; i < amount; i++) {
-            expandedDocs.push({
-              ...doc,
-              _instance: i + 1,
-              _uniqueId: `${doc.id_required_documents}_${i + 1}`
-            });
-          }
-        });
-        setDocuments(expandedDocs);
+        } else {
+          // Estados 1, 2, 6: cargar documentos por perfil como antes
+          const id_profile = candidate.profile.id_profile;
+          const data = await getDocumentsByProfile(String(id_profile), token!);
+
+          // Expandir documentos según el campo amount
+          const expandedDocs: any[] = [];
+          data.forEach((doc: any) => {
+            let amount = 1;
+            if (doc.amount !== undefined && doc.amount !== null && doc.amount !== "") {
+              const parsed = Number(doc.amount);
+              amount = isNaN(parsed) || parsed < 1 ? 1 : parsed;
+            }
+            for (let i = 0; i < amount; i++) {
+              expandedDocs.push({
+                ...doc,
+                _instance: i + 1,
+                _uniqueId: `${doc.id_required_documents}_${i + 1}`
+              });
+            }
+          });
+          setDocuments(expandedDocs);
+        }
       } catch {
         // Si hay error en la carga (token inválido, etc.), redirigir al login
         window.location.replace("/candidate");
@@ -149,8 +178,9 @@ export default function UploadPage() {
     loadDocuments();
   }, [sessionValid]);
 
-  const handleFileSelect = (idx: number, file: File | null) => {
-    const docId = documents[idx]._uniqueId;
+  const handleFileSelect = (idx: number, file: File | null, isRefrended: boolean = false) => {
+    const docArray = isRefrended ? refrendedDocuments : documents;
+    const docId = isRefrended ? `refrended_${docArray[idx].id_document}` : docArray[idx]._uniqueId;
 
     if (!file) {
       setFiles(prev => ({ ...prev, [docId]: null }));
@@ -166,24 +196,43 @@ export default function UploadPage() {
     setOpenIndex(null);
   };
 
-  const handleFileUpload = async (idx: number) => {
-    const docId = documents[idx]._uniqueId;
+  const handleFileUpload = async (idx: number, isRefrended: boolean = false) => {
+    const docArray = isRefrended ? refrendedDocuments : documents;
+    const docId = isRefrended ? `refrended_${docArray[idx].id_document}` : docArray[idx]._uniqueId;
     const file = files[docId];
 
     if (!file) return;
-
-    // Verificar que tenemos la información necesaria
-    if (!candidateData?.folder?.[0]?.id_folder) {
-      setUploadErrors(prev => ({ ...prev, [docId]: "No se encontró el ID de la carpeta" }));
-      return;
-    }
 
     // Iniciar la subida
     setUploadingFiles(prev => ({ ...prev, [docId]: true }));
 
     try {
-      const id_folder = candidateData.folder[0].id_folder;
-      const result = await uploadDocument(file, id_folder);
+      if (isRefrended) {
+        // Para documentos refrendados: actualizar/reemplazar el documento existente
+        const document = docArray[idx];
+        const token = localStorage.getItem("candidate_token");
+        
+        console.log('Actualizando documento refrendado:', {
+          id_document: document.id_document,
+          current_url: document.document_url,
+          new_file: file.name
+        });
+
+        // Usar el servicio de actualización (sin token para candidatos)
+        const result = await updateDocument(file, document.id_document);
+        
+        console.log('Documento actualizado:', result);
+
+      } else {
+        // Para documentos nuevos: usar la lógica original
+        if (!candidateData?.folder?.[0]?.id_folder) {
+          setUploadErrors(prev => ({ ...prev, [docId]: "No se encontró el ID de la carpeta" }));
+          return;
+        }
+
+        const id_folder = candidateData.folder[0].id_folder;
+        const result = await uploadDocument(file, id_folder);
+      }
 
       setUploadedFiles(prev => ({ ...prev, [docId]: true }));
       setUploadErrors(prev => ({ ...prev, [docId]: "" }));
@@ -198,12 +247,25 @@ export default function UploadPage() {
 
   // Función para verificar si todos los documentos están subidos
   const areAllDocumentsUploaded = () => {
-    if (documents.length === 0) return false;
+    const candidateStatusId = candidateData?.candidate_status?.id_candidate_status;
+    
+    if (candidateStatusId === 5) {
+      // Estado 5 - Refrendado: verificar documentos refrendados
+      if (refrendedDocuments.length === 0) return false;
+      
+      return refrendedDocuments.every((_, idx) => {
+        const docId = `refrended_${refrendedDocuments[idx].id_document}`;
+        return uploadedFiles[docId] === true;
+      });
+    } else {
+      // Estados 1, 2, 6: verificar documentos normales
+      if (documents.length === 0) return false;
 
-    return documents.every(doc => {
-      const docId = doc._uniqueId;
-      return uploadedFiles[docId] === true;
-    });
+      return documents.every(doc => {
+        const docId = doc._uniqueId;
+        return uploadedFiles[docId] === true;
+      });
+    }
   };
 
   // Función para manejar la finalización del proceso
@@ -393,37 +455,229 @@ export default function UploadPage() {
                 </p>
               </div>
 
-              {/* Espacio para documentos a reenviar */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Aquí irán los documentos específicos cuando estén los endpoints */}
-                <div className="bg-yellow-50 border-2 border-dashed border-yellow-300 rounded-lg p-8 text-center">
-                  <div className="text-yellow-600 mb-4">
-                    <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                  <h3 className="text-lg font-semibold text-yellow-800 mb-2">
-                    Lista de Documentos
-                  </h3>
-                  <p className="text-yellow-600 text-sm">
-                    Los documentos específicos se mostrarán aquí cuando estén disponibles los endpoints correspondientes.
-                  </p>
-                </div>
+              {/* Documentos refrendados */}
+              {refrendedDocuments.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {refrendedDocuments.map((doc, idx) => {
+                    const docId = `refrended_${doc.id_document}`;
+                    const file = files[docId];
+                    const isUploaded = uploadedFiles[docId];
+                    const isUploading = uploadingFiles[docId];
+                    const uploadError = uploadErrors[docId];
+                    const fileName = file?.name;
+                    const hasError = !!uploadError;
 
-                <div className="bg-blue-50 border-2 border-dashed border-blue-300 rounded-lg p-8 text-center">
-                  <div className="text-blue-600 mb-4">
-                    <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    // Obtener la descripción de la observación desde status.description
+                    const observation = doc.status?.description ||
+                                      doc.endorsed_description || 
+                                      doc.observation || 
+                                      doc.description ||
+                                      doc.documentStatus?.description ||
+                                      "Este documento requiere ser actualizado. Por favor, revisa los requisitos.";
+
+                    return (
+                      <div key={docId} className="bg-white rounded-lg border border-gray-300 p-6 shadow-md">
+                        <div className="mb-4 flex items-center justify-center" style={{ width: 64, height: 64, margin: '0 auto' }}>
+                          <div style={{
+                            width: 64,
+                            height: 64,
+                            background: isUploaded ? '#22c55e' : hasError ? '#ef4444' : '#f59e0b',
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}>
+                            {isUploading ? (
+                              // Icono de carga
+                              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="animate-spin">
+                                <path d="M21 12a9 9 0 11-6.219-8.56" />
+                              </svg>
+                            ) : isUploaded ? (
+                              // Icono de éxito
+                              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <polyline points="9 14 12 17 22 7" stroke="#fff" fill="none" />
+                              </svg>
+                            ) : hasError ? (
+                              // Icono de error
+                              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="12" y1="9" x2="12" y2="13" stroke="#fff" />
+                                <line x1="12" y1="17" x2="12.01" y2="17" stroke="#fff" />
+                              </svg>
+                            ) : (
+                              // Icono de atención
+                              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <path d="M12 8v4" stroke="#fff" />
+                                <path d="m12 16 .01 0" stroke="#fff" />
+                              </svg>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="text-center mb-4">
+                          <h3 className="font-semibold text-lg mb-2" style={{ color: '#111827' }}>
+                            {doc.document_name || doc.file_name || doc.name || 'Documento sin nombre'}
+                          </h3>
+                          
+                          {/* Información del documento actual */}
+                          <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 mb-3">
+                            <p className="text-xs text-gray-600">
+                              <strong>Documento actual:</strong> {doc.document_name}
+                            </p>
+                            <p className="text-xs text-gray-500 truncate">
+                              <strong>URL:</strong> {doc.document_url}
+                            </p>
+                          </div>
+
+                          {/* Información del estado */}
+                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 mb-3">
+                            <p className="text-xs text-blue-700">
+                              <strong>Estado:</strong> {doc.status?.name || 'Sin estado'}
+                            </p>
+                          </div>
+                          
+                          {/* Observaciones */}
+                          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+                            <h4 className="text-sm font-semibold text-yellow-800 mb-1">Observaciones:</h4>
+                            <p className="text-xs text-yellow-700">{observation}</p>
+                          </div>
+
+                          <div className="text-xs mb-2 min-h-[18px]" style={{ color: '#374151' }}>
+                            {isUploading ? "🔄 Reemplazando documento..." :
+                              hasError ? `❌ Error: ${uploadError}` :
+                                fileName ? `📎 Archivo seleccionado: ${fileName}` :
+                                  "Ningún archivo seleccionado para reemplazo"}
+                          </div>
+                        </div>
+
+                        {/* Input de archivo oculto */}
+                        <input
+                          id={`file-input-${docId}`}
+                          type="file"
+                          className="hidden"
+                          onChange={e => handleFileSelect(idx, e.target.files?.[0] || null, true)}
+                          tabIndex={-1}
+                          disabled={isUploading}
+                        />
+
+                        {/* Botones de acción */}
+                        {!isUploaded && !file && (
+                          <button
+                            type="button"
+                            className="w-full py-2 px-4 rounded mb-2 text-white bg-yellow-600 hover:bg-yellow-700"
+                            style={{ fontWeight: 500, fontSize: '1rem' }}
+                            onClick={() => {
+                              if (isUploading) return;
+                              setOpenIndex(idx);
+                              setTimeout(() => {
+                                const input = document.getElementById(`file-input-${docId}`) as HTMLInputElement;
+                                if (input) input.click();
+                              }, 0);
+                            }}
+                            disabled={isUploading}
+                          >
+                            📁 Seleccionar archivo de reemplazo
+                          </button>
+                        )}
+
+                        {!isUploaded && file && (
+                          <button
+                            type="button"
+                            className="w-full py-2 px-4 rounded mb-2 text-white bg-green-600 hover:bg-green-700"
+                            style={{ fontWeight: 500, fontSize: '1rem' }}
+                            onClick={() => handleFileUpload(idx, true)}
+                            disabled={isUploading}
+                          >
+                            {isUploading ? "🔄 Reemplazando..." : "🔄 Reemplazar documento"}
+                          </button>
+                        )}
+
+                        {!isUploaded && hasError && (
+                          <button
+                            type="button"
+                            className="w-full py-2 px-4 rounded mb-2 text-white bg-red-600 hover:bg-red-700"
+                            style={{ fontWeight: 500, fontSize: '1rem' }}
+                            onClick={() => {
+                              setUploadErrors(prev => ({ ...prev, [docId]: "" }));
+                              const input = document.getElementById(`file-input-${docId}`) as HTMLInputElement;
+                              if (input) input.click();
+                            }}
+                          >
+                            Reintentar
+                          </button>
+                        )}
+
+                        {/* Estados */}
+                        {isUploaded && (
+                          <span className="text-green-600 text-xs mt-1 font-semibold block text-center">
+                            ✅ Documento reemplazado correctamente
+                          </span>
+                        )}
+
+                        {isUploading && (
+                          <span className="text-blue-600 text-xs mt-1 font-semibold block text-center">
+                            � Reemplazando documento...
+                          </span>
+                        )}
+
+                        {hasError && (
+                          <div className="text-red-600 text-xs mt-1 text-center">
+                            ❌ Error: {uploadErrors[docId]}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-12 h-12 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-semibold text-blue-800 mb-2">
-                    Descripción de Observaciones
+                  <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                    No hay documentos para reenviar
                   </h3>
-                  <p className="text-blue-600 text-sm">
-                    Las descripciones específicas de cada documento se mostrarán aquí cuando estén disponibles los endpoints correspondientes.
+                  <p className="text-gray-600 text-sm">
+                    Actualmente no tienes documentos que requieran ser reenviados.
                   </p>
                 </div>
-              </div>
+              )}
+
+              {/* Botón Finalizar - Solo cuando todos los documentos refrendados están actualizados */}
+              {refrendedDocuments.length > 0 && (
+                <div className="mt-8 flex justify-center">
+                  <button
+                    type="button"
+                    className={`py-3 px-8 rounded-lg text-white font-semibold text-lg transition-all duration-300 ${
+                      refrendedDocuments.every((_, idx) => uploadedFiles[`refrended_${refrendedDocuments[idx].id_document}`] === true) && !isFinalizingProcess
+                        ? 'bg-green-600 hover:bg-green-700 cursor-pointer shadow-lg transform hover:scale-105'
+                        : 'bg-gray-400 cursor-not-allowed opacity-60'
+                    }`}
+                    onClick={handleFinalize}
+                    disabled={!refrendedDocuments.every((_, idx) => uploadedFiles[`refrended_${refrendedDocuments[idx].id_document}`] === true) || isFinalizingProcess}
+                  >
+                    {isFinalizingProcess ? (
+                      <span className="flex items-center gap-2">
+                        <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M21 12a9 9 0 11-6.219-8.56" />
+                        </svg>
+                        Finalizando...
+                      </span>
+                    ) : refrendedDocuments.every((_, idx) => uploadedFiles[`refrended_${refrendedDocuments[idx].id_document}`] === true) ? (
+                      '✅ Finalizar Proceso'
+                    ) : (
+                      '📋 Actualizar todos los documentos'
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Botón Cerrar Sesión */}
@@ -528,7 +782,7 @@ export default function UploadPage() {
                         id={`file-input-${docId}`}
                         type="file"
                         className="hidden"
-                        onChange={e => handleFileSelect(idx, e.target.files?.[0] || null)}
+                        onChange={e => handleFileSelect(idx, e.target.files?.[0] || null, false)}
                         tabIndex={-1}
                         disabled={isUploading}
                       />
@@ -555,7 +809,7 @@ export default function UploadPage() {
                           type="button"
                           className="w-full btn-gh py-2 px-4 rounded mb-2 !text-white !bg-[#22c55e]"
                           style={{ fontWeight: 500, fontSize: '1rem' }}
-                          onClick={() => handleFileUpload(idx)}
+                          onClick={() => handleFileUpload(idx, false)}
                           disabled={isUploading}
                         >
                           {isUploading ? "Subiendo..." : "Subir archivo"}
