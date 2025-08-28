@@ -11,9 +11,9 @@ interface UpdateDocumentResponse {
 }
 
 const validateFile = (file: File): void => {
-  const maxSize = 10 * 1024 * 1024; // 10MB
+  const maxSize = 10 * 1024 * 1024; // 10MB (debe coincidir con next.config.ts)
   if (file.size > maxSize) {
-    throw new Error('El archivo es demasiado grande. Tamaño máximo: 10MB');
+    throw new Error(`El archivo es demasiado grande (${(file.size / 1024 / 1024).toFixed(1)}MB). Tamaño máximo permitido: 10MB`);
   }
 
   const allowedTypes = [
@@ -37,6 +37,11 @@ const getApiUrl = (): string => {
 };
 
 const mapBackendError = (status: number, responseText: string): string => {
+  // Error específico de tamaño de archivo
+  if (status === 413) {
+    return 'El archivo es demasiado grande. Por favor, reduce el tamaño del archivo e intenta nuevamente.';
+  }
+  
   try {
     const errorResponse = JSON.parse(responseText);
     return errorResponse.message || errorResponse.error || `Error ${status}`;
@@ -46,71 +51,86 @@ const mapBackendError = (status: number, responseText: string): string => {
 };
 
 /**
- * Actualiza/reemplaza un documento existente
- * Elimina el archivo anterior y sube el nuevo manteniendo el mismo registro
- * 
- * @param file - Nuevo archivo a subir
- * @param id_document - ID del documento a reemplazar
- * @param token - Token de autenticación (opcional para candidatos)
- * @returns Información del documento actualizado
+ * Actualiza/reemplaza un documento existente con retry automático
  */
 const updateDocument = async (
   file: File, 
   id_document: number, 
-  token?: string
+  token?: string,
+  retries: number = 2
 ): Promise<UpdateDocumentResponse> => {
-  try {
-    console.log('=== UPDATE DOCUMENT ===');
-    console.log('File:', file.name, file.size, 'bytes');
-    console.log('Document ID:', id_document);
-
-    validateFile(file);
-    const apiUrl = getApiUrl();
-
-    const formData = new FormData();
-    formData.append('file', file, file.name);
-
-    const url = `${apiUrl}/document/${id_document}/update`;
-    console.log('Request URL:', url);
-
-    const headers: any = {
-      // No agregar Content-Type para FormData, el navegador lo maneja automáticamente
-    };
-
-    // Agregar token solo si está disponible (para administradores)
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-
-    const response = await fetch(url, {
-      method: 'PUT', // O PATCH según lo que defina el backend
-      headers,
-      body: formData
-    });
-
-    console.log('Response status:', response.status);
-    console.log('Response headers:', Object.fromEntries(response.headers.entries()));
-
-    const responseText = await response.text();
-    console.log('Response text:', responseText);
-
-    if (!response.ok) {
-      const errorMessage = mapBackendError(response.status, responseText);
-      throw new Error(errorMessage);
-    }
-
+  let lastError: any;
+  
+  for (let attempt = 1; attempt <= retries + 1; attempt++) {
     try {
-      const result = JSON.parse(responseText);
-      console.log('Document updated successfully:', result);
-      return result;
-    } catch {
-      throw new Error('Respuesta del servidor no válida');
-    }
+      console.log(`=== UPDATE DOCUMENT (Intento ${attempt}) ===`);
+      console.log('File:', file.name, file.size, 'bytes');
+      console.log('Document ID:', id_document);
 
-  } catch (error: any) {
-    console.error('Update document error:', error);
-    throw error;
+      validateFile(file);
+      const apiUrl = getApiUrl();
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const url = `${apiUrl}/document/${id_document}/update`;
+      console.log('Request URL:', url);
+
+      const headers: any = {};
+
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      console.log('Sending FormData with file:', file.name);
+
+      // Agregar timeout más largo para archivos grandes
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 segundos
+
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers,
+        body: formData,
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      console.log('Response status:', response.status);
+
+      const responseText = await response.text();
+      console.log('Response text:', responseText);
+
+      if (!response.ok) {
+        const errorMessage = mapBackendError(response.status, responseText);
+        throw new Error(errorMessage);
+      }
+
+      try {
+        const result = JSON.parse(responseText);
+        console.log('Document updated successfully:', result);
+        return result;
+      } catch {
+        throw new Error('Respuesta del servidor no válida');
+      }
+
+    } catch (error: any) {
+      lastError = error;
+      console.error(`Update document error (intento ${attempt}):`, error);
+      
+      // Si es el último intento, lanzar el error
+      if (attempt === retries + 1) {
+        break;
+      }
+      
+      // Esperar antes del siguiente intento
+      console.log(`Esperando 2 segundos antes del siguiente intento...`);
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
   }
+  
+  throw lastError;
 };
 
 /**

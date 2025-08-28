@@ -140,8 +140,13 @@ export default function UploadPage() {
 
             console.log("Documentos del folder recibidos:", docsArray);
 
-            // Usar directamente los documentos del folder, el estado del candidato ya indica que hay refrendados
-            setRefrendedDocuments(docsArray);
+            // Filtrar solo documentos con estado "Refrendado"
+            const refrendedDocs = docsArray.filter((doc: any) => {
+              return doc.status?.name === 'Refrendado';
+            });
+
+            console.log("Documentos refrendados encontrados:", refrendedDocs.length);
+            setRefrendedDocuments(refrendedDocs);
           }
         } else {
           // Estados 1, 2, 6: cargar documentos por perfil como antes
@@ -318,6 +323,10 @@ export default function UploadPage() {
   // Función para renderizar contenido según el estado del candidato
   const renderContentByStatus = () => {
     const candidateStatusId = candidateData?.candidate_status?.id_candidate_status;
+    
+    console.log("Datos del candidato completos:", candidateData);
+    console.log("ID de estado del candidato:", candidateStatusId);
+    console.log("Estado del candidato:", candidateData?.candidate_status?.status);
 
     switch (candidateStatusId) {
       case 6: // Revisión
@@ -420,6 +429,87 @@ export default function UploadPage() {
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              Cerrar sesión
+            </button>
+          </div>
+        );
+
+      case 3: // Contratado
+        return (
+          <div className="min-h-screen flex flex-col items-center justify-center" style={{ background: 'url(/assets/fondo_1_2.jpg) no-repeat center center fixed', backgroundSize: 'cover' }}>
+            <div className="bg-white bg-opacity-90 p-12 rounded-lg shadow-md w-full max-w-4xl">
+              {/* Información del candidato */}
+              {candidateData && (
+                <div className="mb-6 p-4 bg-gray-100 rounded-lg">
+                  <h3 className="text-xl font-semibold mb-2" style={{ color: '#25ABB9' }}>
+                    Bienvenido/a, {candidateData.name}
+                  </h3>
+                  <div className="text-sm text-gray-600 space-y-1">
+                    <p><strong>Email:</strong> {candidateData.email}</p>
+                    <p><strong>Documento:</strong> {candidateData.identifier_type} - {candidateData.identifier}</p>
+                    <p><strong>Cargo:</strong> {candidateData.position.name}</p>
+                    <p><strong>Estado:</strong> {candidateData.candidate_status.status}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Mensaje de contratación */}
+              <div className="text-center">
+                <div className="mb-6">
+                  <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <h2 className="text-3xl font-bold mb-4" style={{ color: '#25ABB9' }}>
+                    ¡Felicitaciones!
+                  </h2>
+                  <h3 className="text-2xl font-semibold mb-4 text-green-600">
+                    Has sido Contratado/a
+                  </h3>
+                  <p className="text-lg text-gray-600 mb-4">
+                    Tu proceso de selección ha sido completado exitosamente.
+                  </p>
+                  <p className="text-gray-500 mb-6">
+                    Pronto recibirás información sobre los siguientes pasos para tu vinculación.
+                  </p>
+                  
+                  {/* Información adicional para el candidato contratado */}
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-6 mb-6">
+                    <h4 className="text-lg font-semibold text-green-800 mb-2">Próximos Pasos</h4>
+                    <ul className="text-left text-gray-700 space-y-2">
+                      <li className="flex items-start gap-2">
+                        <svg className="w-5 h-5 text-green-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        El equipo de recursos humanos se contactará contigo
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <svg className="w-5 h-5 text-green-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Recibirás información sobre la fecha de inicio
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <svg className="w-5 h-5 text-green-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Se te enviará el contrato y documentación necesaria
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Botón Cerrar Sesión */}
+            <button
+              onClick={handleLogout}
+              className="fixed bottom-6 left-6 bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-lg transition-colors z-10"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3v1" />
               </svg>
               Cerrar sesión
             </button>
