@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react"
 import { useSession } from "next-auth/react"
 import Sidebar from "@/components/sidebar"
+import ProtectedLayout from "@/components/ProtectedLayout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -297,319 +298,321 @@ export default function SeleccionPage() {
   }
 
   return (
-    <div className="flex min-h-screen w-full">
-      <Sidebar />
-      <main className="flex-1 p-6 overflow-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Selección</h1>
+    <ProtectedLayout>
+      <div className="flex min-h-screen w-full">
+        <Sidebar />
+        <main className="flex-1 p-6 overflow-auto">
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-2xl font-bold text-gray-900">Selección</h1>
 
-          <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild>
-              <Button className="btn-gh">
-                <Plus className="w-4 h-4 mr-2" />
-                Crear Candidato
-              </Button>
-            </DialogTrigger>
+            <Dialog open={isOpen} onOpenChange={setIsOpen}>
+              <DialogTrigger asChild>
+                <Button className="btn-gh">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Crear Candidato
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Crear Nueva Carpeta</DialogTitle>
+                  {errorMsg && (
+                    <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
+                      {errorMsg}
+                    </div>
+                  )}
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="campo1">Nombre</Label>
+                    <Input
+                      id="campo1"
+                      value={formData.campo1}
+                      onChange={(e) => handleInputChange("campo1", e.target.value)}
+                      placeholder="Ingrese el nombre"
+                      required
+                    />
+                    {formErrors.campo1 && <p className="text-xs text-red-600 mt-1">{formErrors.campo1}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Tipo de Documento</Label>
+                    <Select
+                      value={formData.tipoDocumento}
+                      onValueChange={(value: string) => handleInputChange("tipoDocumento", value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Seleccione tipo de documento" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Cédula de Ciudadanía">Cédula de Ciudadanía</SelectItem>
+                        <SelectItem value="Pasaporte">Pasaporte</SelectItem>
+                        <SelectItem value="Cédula de Extranjería">Cédula de Extranjería</SelectItem>
+                        <SelectItem value="Permiso de protección temporal">Permiso de protección temporal</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {formErrors.tipoDocumento && <p className="text-xs text-red-600 mt-1">{formErrors.tipoDocumento}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="campo2">Número de Identificación</Label>
+                    <Input
+                      id="campo2"
+                      value={formData.campo2}
+                      onChange={(e) => handleInputChange("campo2", e.target.value)}
+                      placeholder="Ingrese el número de identificación"
+                      required
+                    />
+                    {formErrors.campo2 && <p className="text-xs text-red-600 mt-1">{formErrors.campo2}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="celular">Celular</Label>
+                    <Input
+                      id="celular"
+                      value={formData.celular}
+                      onChange={(e) => handleInputChange("celular", e.target.value)}
+                      placeholder="Ingrese el número de celular"
+                      required
+                    />
+                    {formErrors.celular && <p className="text-xs text-red-600 mt-1">{formErrors.celular}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => handleInputChange("email", e.target.value)}
+                      placeholder="Ingrese el email"
+                      required
+                    />
+                    {formErrors.email && <p className="text-xs text-red-600 mt-1">{formErrors.email}</p>}
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label>Cargo</Label>
+                    <Select value={formData.cargo} onValueChange={(value: string) => handleInputChange("cargo", value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Seleccione el cargo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cargosDisponibles.map((cargo) => (
+                          <SelectItem key={cargo.id_position} value={cargo.name}>
+                            {cargo.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {formErrors.cargo && <p className="text-xs text-red-600 mt-1">{formErrors.cargo}</p>}
+                  </div>
+                  <div className="space-y-3">
+                    <Label>Perfil</Label>
+                    <Select value={formData.tipoPersonal} onValueChange={(value: string) => handleInputChange("tipoPersonal", value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Seleccione el perfil" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {perfilesDisponibles.map((perfil) => (
+                          <SelectItem key={perfil.id_profile} value={perfil.name}>
+                            {perfil.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {formErrors.tipoPersonal && <p className="text-xs text-red-600 mt-1">{formErrors.tipoPersonal}</p>}
+                  </div>
+
+                  <div className="flex justify-end space-x-2 pt-4">
+                    <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
+                      Cancelar
+                    </Button>
+                    <Button type="submit" className="btn-gh">
+                      Crear Candidato
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <Dialog open={isLinkDialogOpen} onOpenChange={setIsLinkDialogOpen}>
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
-                <DialogTitle>Crear Nueva Carpeta</DialogTitle>
+                <DialogTitle>Enlace de la Carpeta</DialogTitle>
+              </DialogHeader>
+              <div className="mt-4">
                 {errorMsg && (
                   <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
                     {errorMsg}
                   </div>
                 )}
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="campo1">Nombre</Label>
-                  <Input
-                    id="campo1"
-                    value={formData.campo1}
-                    onChange={(e) => handleInputChange("campo1", e.target.value)}
-                    placeholder="Ingrese el nombre"
-                    required
-                  />
-                  {formErrors.campo1 && <p className="text-xs text-red-600 mt-1">{formErrors.campo1}</p>}
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Tipo de Documento</Label>
-                  <Select
-                    value={formData.tipoDocumento}
-                    onValueChange={(value: string) => handleInputChange("tipoDocumento", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleccione tipo de documento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Cédula de Ciudadanía">Cédula de Ciudadanía</SelectItem>
-                      <SelectItem value="Pasaporte">Pasaporte</SelectItem>
-                      <SelectItem value="Cédula de Extranjería">Cédula de Extranjería</SelectItem>
-                      <SelectItem value="Permiso de protección temporal">Permiso de protección temporal</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {formErrors.tipoDocumento && <p className="text-xs text-red-600 mt-1">{formErrors.tipoDocumento}</p>}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="campo2">Número de Identificación</Label>
-                  <Input
-                    id="campo2"
-                    value={formData.campo2}
-                    onChange={(e) => handleInputChange("campo2", e.target.value)}
-                    placeholder="Ingrese el número de identificación"
-                    required
-                  />
-                  {formErrors.campo2 && <p className="text-xs text-red-600 mt-1">{formErrors.campo2}</p>}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="celular">Celular</Label>
-                  <Input
-                    id="celular"
-                    value={formData.celular}
-                    onChange={(e) => handleInputChange("celular", e.target.value)}
-                    placeholder="Ingrese el número de celular"
-                    required
-                  />
-                  {formErrors.celular && <p className="text-xs text-red-600 mt-1">{formErrors.celular}</p>}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange("email", e.target.value)}
-                    placeholder="Ingrese el email"
-                    required
-                  />
-                  {formErrors.email && <p className="text-xs text-red-600 mt-1">{formErrors.email}</p>}
-                </div>
-
-                <div className="space-y-3">
-                  <Label>Cargo</Label>
-                  <Select value={formData.cargo} onValueChange={(value: string) => handleInputChange("cargo", value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleccione el cargo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cargosDisponibles.map((cargo) => (
-                        <SelectItem key={cargo.id_position} value={cargo.name}>
-                          {cargo.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {formErrors.cargo && <p className="text-xs text-red-600 mt-1">{formErrors.cargo}</p>}
-                </div>
-                <div className="space-y-3">
-                  <Label>Perfil</Label>
-                  <Select value={formData.tipoPersonal} onValueChange={(value: string) => handleInputChange("tipoPersonal", value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleccione el perfil" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {perfilesDisponibles.map((perfil) => (
-                        <SelectItem key={perfil.id_profile} value={perfil.name}>
-                          {perfil.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {formErrors.tipoPersonal && <p className="text-xs text-red-600 mt-1">{formErrors.tipoPersonal}</p>}
-                </div>
-
-                <div className="flex justify-end space-x-2 pt-4">
-                  <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
-                    Cancelar
-                  </Button>
-                  <Button type="submit" className="btn-gh">
-                    Crear Candidato
+                <p className="text-sm text-gray-600 mb-3">
+                  La carpeta ha sido creada exitosamente. Puedes compartir el siguiente enlace:
+                </p>
+                <div className="flex items-center space-x-2 mb-4">
+                  <div className="relative flex-1">
+                    <LinkIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input ref={linkInputRef} value={typeof currentLink === "string" ? currentLink : currentLink.link} readOnly className="pl-9 pr-10" />
+                  </div>
+                  <Button onClick={copyToClipboard} variant="outline" className="flex items-center gap-1">
+                    {copied ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        <span>Copiado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4" />
+                        <span>Copiar</span>
+                      </>
+                    )}
                   </Button>
                 </div>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        <Dialog open={isLinkDialogOpen} onOpenChange={setIsLinkDialogOpen}>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>Enlace de la Carpeta</DialogTitle>
-            </DialogHeader>
-            <div className="mt-4">
-              {errorMsg && (
-                <div className="mb-3 p-2 bg-red-100 text-red-700 rounded border border-red-200">
-                  {errorMsg}
-                </div>
-              )}
-              <p className="text-sm text-gray-600 mb-3">
-                La carpeta ha sido creada exitosamente. Puedes compartir el siguiente enlace:
-              </p>
-              <div className="flex items-center space-x-2 mb-4">
-                <div className="relative flex-1">
-                  <LinkIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input ref={linkInputRef} value={typeof currentLink === "string" ? currentLink : currentLink.link} readOnly className="pl-9 pr-10" />
-                </div>
-                <Button onClick={copyToClipboard} variant="outline" className="flex items-center gap-1">
-                  {copied ? (
-                    <>
-                      <Check className="h-4 w-4" />
-                      <span>Copiado</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" />
-                      <span>Copiar</span>
-                    </>
-                  )}
+                {/* Mostrar credenciales si existen */}
+                {typeof currentLink !== "string" && currentLink.password && (
+                  <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded">
+                    <p className="text-sm font-semibold text-yellow-800 mb-2">Credenciales para subir documentos:</p>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Input
+                        value={currentLink.password}
+                        readOnly
+                        className="font-mono bg-gray-100 px-2 py-1 rounded text-gray-800 w-auto"
+                        style={{ maxWidth: '180px' }}
+                      />
+                      <Button size="sm" variant="outline" onClick={() => {
+                        navigator.clipboard.writeText(currentLink.password || "");
+                        setCopiedPassword(true);
+                        setTimeout(() => setCopiedPassword(false), 2000);
+                      }} className="flex items-center gap-1">
+                        {copiedPassword ? (
+                          <>
+                            <Check className="h-4 w-4" />
+                            <span>Copiado</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-4 w-4" />
+                            <span>Copiar contraseña</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    {currentLink.alert && <p className="text-xs text-yellow-700 mb-1">{currentLink.alert}</p>}
+                    {currentLink.note && <p className="text-xs text-yellow-700 italic">{currentLink.note}</p>}
+                  </div>
+                )}
+              </div>
+              <div className="flex justify-end mt-4">
+                <Button onClick={() => setIsLinkDialogOpen(false)} className="btn-gh">
+                  Cerrar
                 </Button>
               </div>
-              {/* Mostrar credenciales si existen */}
-              {typeof currentLink !== "string" && currentLink.password && (
-                <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded">
-                  <p className="text-sm font-semibold text-yellow-800 mb-2">Credenciales para subir documentos:</p>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Input
-                      value={currentLink.password}
-                      readOnly
-                      className="font-mono bg-gray-100 px-2 py-1 rounded text-gray-800 w-auto"
-                      style={{ maxWidth: '180px' }}
-                    />
-                    <Button size="sm" variant="outline" onClick={() => {
-                      navigator.clipboard.writeText(currentLink.password || "");
-                      setCopiedPassword(true);
-                      setTimeout(() => setCopiedPassword(false), 2000);
-                    }} className="flex items-center gap-1">
-                      {copiedPassword ? (
-                        <>
-                          <Check className="h-4 w-4" />
-                          <span>Copiado</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-4 w-4" />
-                          <span>Copiar contraseña</span>
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                  {currentLink.alert && <p className="text-xs text-yellow-700 mb-1">{currentLink.alert}</p>}
-                  {currentLink.note && <p className="text-xs text-yellow-700 italic">{currentLink.note}</p>}
-                </div>
-              )}
-            </div>
-            <div className="flex justify-end mt-4">
-              <Button onClick={() => setIsLinkDialogOpen(false)} className="btn-gh">
-                Cerrar
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+            </DialogContent>
+          </Dialog>
 
-        {/* ======== LISTAS POR PESTAÑAS ======== */}
-        <div className="bg-white p-6 rounded-lg shadow-sm border" style={{ maxHeight: "700px" }}>
-          <p className="text-gray-600 mb-6">Gestión de selección de candidatos.</p>
+          {/* ======== LISTAS POR PESTAÑAS ======== */}
+          <div className="bg-white p-6 rounded-lg shadow-sm border" style={{ maxHeight: "700px" }}>
+            <p className="text-gray-600 mb-6">Gestión de selección de candidatos.</p>
 
-          {(() => {
-            const TABS = [
-              { key: "todos", label: "Todos", showAll: true },
-              { key: "subida", label: "Subida" },
-              { key: "revision", label: "Revisión" },
-              { key: "rechazado", label: "Rechazado" },
-              { key: "contratado", label: "Contratado" },
-              { key: "refrendado", label: "Refrendado" },
-            ] as const;
+            {(() => {
+              const TABS = [
+                { key: "todos", label: "Todos", showAll: true },
+                { key: "subida", label: "Subida" },
+                { key: "revision", label: "Revisión" },
+                { key: "rechazado", label: "Rechazado" },
+                { key: "contratado", label: "Contratado" },
+                { key: "refrendado", label: "Refrendado" },
+              ] as const;
 
-            const normalize = (s?: string) =>
-              (s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
+              const normalize = (s?: string) =>
+                (s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
 
-            const counts: Record<string, number> = {};
-            for (const t of TABS) counts[t.key] = 0;
-            for (const c of carpetas) {
-              const k = normalize(c.estado);
-              const tabKey = ["subida", "revision", "rechazado", "contratado", "refrendado"].includes(k) ? k : "todos";
-              counts["todos"]++;
-              if (tabKey !== "todos") counts[tabKey]++;
-            }
+              const counts: Record<string, number> = {};
+              for (const t of TABS) counts[t.key] = 0;
+              for (const c of carpetas) {
+                const k = normalize(c.estado);
+                const tabKey = ["subida", "revision", "rechazado", "contratado", "refrendado"].includes(k) ? k : "todos";
+                counts["todos"]++;
+                if (tabKey !== "todos") counts[tabKey]++;
+              }
 
-            const Table = ({ data }: { data: Carpeta[] }) => (
-              <div className="overflow-x-auto rounded-lg border" style={{ maxHeight: "560px" }}>
-                <table className="min-w-full">
-                  <thead className="bg-gray-100 sticky top-0 z-10">
-                    <tr>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Documento</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Celular</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Correo</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Estado</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.map((carpeta: Carpeta, idx: number) => (
-                      <tr key={carpeta.id || carpeta.cedula} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.celular}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.email}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{carpeta.estado}</td>
-                        <td className="px-6 py-4 text-sm text-gray-900 flex gap-2">
-                          <Button
-                            className="btn-gh"
-                            onClick={() => { window.location.href = `/seleccion/${carpeta.id}`; }}
-                          >
-                            Carrusel
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                    {data.length === 0 && (
+              const Table = ({ data }: { data: Carpeta[] }) => (
+                <div className="overflow-x-auto rounded-lg border" style={{ maxHeight: "560px" }}>
+                  <table className="min-w-full">
+                    <thead className="bg-gray-100 sticky top-0 z-10">
                       <tr>
-                        <td className="px-6 py-8 text-sm text-gray-500" colSpan={7}>
-                          No hay candidatos en este estado.
-                        </td>
+                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Documento</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Nombre</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Cargo</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Celular</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Correo</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Estado</th>
+                        <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">Acciones</th>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            );
+                    </thead>
+                    <tbody>
+                      {data.map((carpeta: Carpeta, idx: number) => (
+                        <tr key={carpeta.id || carpeta.cedula} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                          <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cedula}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900">{carpeta.nombre}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900">{carpeta.cargo}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900">{carpeta.celular}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900">{carpeta.email}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900">{carpeta.estado}</td>
+                          <td className="px-6 py-4 text-sm text-gray-900 flex gap-2">
+                            <Button
+                              className="btn-gh"
+                              onClick={() => { window.location.href = `/seleccion/${carpeta.id}`; }}
+                            >
+                              Carrusel
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                      {data.length === 0 && (
+                        <tr>
+                          <td className="px-6 py-8 text-sm text-gray-500" colSpan={7}>
+                            No hay candidatos en este estado.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              );
 
-            const byTab = (key: string) =>
-              key === "todos"
-                ? carpetas
-                : carpetas.filter(c => normalize(c.estado) === key);
+              const byTab = (key: string) =>
+                key === "todos"
+                  ? carpetas
+                  : carpetas.filter(c => normalize(c.estado) === key);
 
-            return (
-              <Tabs defaultValue="todos" className="w-full">
-                <TabsList className="flex flex-wrap gap-2 mb-4">
+              return (
+                <Tabs defaultValue="todos" className="w-full">
+                  <TabsList className="flex flex-wrap gap-2 mb-4">
+                    {TABS.map(t => (
+                      <TabsTrigger
+                        key={t.key}
+                        value={t.key}
+                        className="inline-flex items-center gap-2 data-[state=active]:bg-cyan-600 data-[state=active]:text-white data-[state=active]:shadow data-[state=active]:font-bold"
+                      >
+                        {t.label}
+                        <Badge variant="secondary">{counts[t.key]}</Badge>
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+
                   {TABS.map(t => (
-                    <TabsTrigger
-                      key={t.key}
-                      value={t.key}
-                      className="inline-flex items-center gap-2 data-[state=active]:bg-cyan-600 data-[state=active]:text-white data-[state=active]:shadow data-[state=active]:font-bold"
-                    >
-                      {t.label}
-                      <Badge variant="secondary">{counts[t.key]}</Badge>
-                    </TabsTrigger>
+                    <TabsContent key={t.key} value={t.key} className="mt-0">
+                      <Table data={byTab(t.key)} />
+                    </TabsContent>
                   ))}
-                </TabsList>
-
-                {TABS.map(t => (
-                  <TabsContent key={t.key} value={t.key} className="mt-0">
-                    <Table data={byTab(t.key)} />
-                  </TabsContent>
-                ))}
-              </Tabs>
-            );
-          })()}
-        </div>
-      </main>
-    </div>
+                </Tabs>
+              );
+            })()}
+          </div>
+        </main>
+      </div>
+    </ProtectedLayout>
   )
 }

@@ -63,8 +63,13 @@ export default function Sidebar() {
           <button
             className="side-menu-link side-menu-logout w-full text-left"
             onClick={() => {
-              // Importar signOut dinámicamente si no está arriba
-              import('next-auth/react').then(({ signOut }) => signOut());
+              // Importar signOut dinámicamente y asegurar redirección al login
+              import('next-auth/react').then(({ signOut }) => {
+                signOut({
+                  callbackUrl: '/',
+                  redirect: true
+                });
+              });
             }}
           >
             <span className="side-menu-icon">

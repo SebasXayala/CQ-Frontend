@@ -67,10 +67,17 @@ const handler = NextAuth({
   pages: {
     signIn: '/',
     error: '/auth/error',
+    signOut: '/', // Asegurar que el logout redirige al login
   },
   session: {
     strategy: "jwt",
     maxAge: 24 * 60 * 60, // 24 hours
+  },
+  events: {
+    // Evento para manejar el signOut
+    async signOut() {
+      console.log("Usuario cerró sesión");
+    },
   },
   debug: process.env.NODE_ENV === "development",
   secret: process.env.NEXTAUTH_SECRET,
