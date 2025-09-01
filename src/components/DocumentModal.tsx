@@ -116,17 +116,6 @@ export default function DocumentModal({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleDownload}
-              className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 sm:px-3"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-3 h-3 sm:w-4 sm:h-4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-              </svg>
-              <span className="hidden sm:inline">Descargar</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
               onClick={onClose}
               className="flex items-center gap-1 sm:gap-2 hover:bg-red-50 hover:text-red-600 text-xs sm:text-sm px-2 sm:px-3"
             >
@@ -168,9 +157,6 @@ export default function DocumentModal({
                 </p>
                 <div className="flex gap-2 justify-center">
                   <Button onClick={openInNewTab}>Abrir en línea</Button>
-                  <Button onClick={handleDownload} variant="outline">
-                    Descargar
-                  </Button>
                 </div>
               </div>
             </div>
@@ -185,9 +171,6 @@ export default function DocumentModal({
                 </p>
                 <div className="flex gap-2 justify-center">
                   <Button onClick={openInNewTab}>Abrir en nueva pestaña</Button>
-                  <Button onClick={handleDownload} variant="outline">
-                    Descargar archivo
-                  </Button>
                 </div>
               </div>
             </div>

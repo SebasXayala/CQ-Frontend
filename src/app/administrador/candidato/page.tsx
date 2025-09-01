@@ -458,6 +458,7 @@ export default function CandidatosPage() {
                                 <option value="Cédula de Ciudadanía">Cédula de Ciudadanía</option>
                                 <option value="Pasaporte">Pasaporte</option>
                                 <option value="Cédula de Extranjería">Cédula de Extranjería</option>
+                                <option value="Permiso de protección temporal">Permiso de protección temporal</option>
                               </select>
                               <input
                                 type="text"

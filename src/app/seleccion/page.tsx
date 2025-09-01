@@ -345,6 +345,7 @@ export default function SeleccionPage() {
                       <SelectItem value="Cédula de Ciudadanía">Cédula de Ciudadanía</SelectItem>
                       <SelectItem value="Pasaporte">Pasaporte</SelectItem>
                       <SelectItem value="Cédula de Extranjería">Cédula de Extranjería</SelectItem>
+                      <SelectItem value="Permiso de protección temporal">Permiso de protección temporal</SelectItem>
                     </SelectContent>
                   </Select>
                   {formErrors.tipoDocumento && <p className="text-xs text-red-600 mt-1">{formErrors.tipoDocumento}</p>}
